@@ -43,3 +43,8 @@ No Supabase, abra **Authentication → URL Configuration**:
 ## 5. Conferir
 - Entre no celular e no computador com o mesmo e-mail.
 - Salve uma meta em um e recarregue o outro: ela deve aparecer.
+
+## 6. Convidar uma amiga
+1. No Supabase, abra **Authentication → Users → Add user → Create new user**, com o e-mail dela, uma senha provisória e **Auto Confirm User** marcado. Funciona mesmo com os cadastros desligados.
+2. Mande o endereço do app e a senha provisória. Ela troca em **Ajustes → Trocar senha**.
+3. No app, uma não vê os dados da outra. Quem administra o projeto no Supabase consegue ver todos.

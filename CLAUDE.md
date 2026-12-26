@@ -21,7 +21,7 @@ Diário de leitura pessoal, em português do Brasil. Explique configuração pas
 - Abandonado: páginas contam, livro não. Releitura conta. Audiobook só soma páginas se tiver total de páginas.
 - Sequência atravessa a virada do ano, o dia de hoje só pesa depois que termina, e o texto nunca gera culpa.
 - Previsão: média dos últimos 7 dias em que leu aquele livro.
-- Sem tela de cadastro: a conta é criada no painel do Supabase e os cadastros ficam fechados.
+- Uso pela dona e por amigas dela, cada uma com seu diário isolado (RLS). Sem tela de cadastro: as contas são criadas no painel do Supabase e os cadastros ficam fechados. Se crescer, cadastro com código de convite. O e-mail padrão do Supabase só atende a equipe do projeto, então "esqueci minha senha" para amigas exige SMTP próprio.
 - Gravações usam `setMutationDefaults` em `src/dados/consultas.ts` e `gravar()`, para a fila sem internet sobreviver a fechar o app. Formulários usam `useRascunho`.
 - Toda tabela nova precisa de RLS, política, `grant` para `authenticated` e entrada em `testes/banco.test.ts`.
 - Google Books exige chave: chamar por função na Vercel, nunca do navegador. Capas são copiadas para o Storage.
