@@ -59,3 +59,16 @@ Sem este passo a busca já funciona com a Open Library. Com ele, acha bem mais l
 1. No Supabase, abra **Authentication → Users → Add user → Create new user**, com o e-mail dela, uma senha provisória e **Auto Confirm User** marcado. Funciona mesmo com os cadastros desligados.
 2. Mande o endereço do app e a senha provisória. Ela troca em **Ajustes → Trocar senha**.
 3. No app, uma não vê os dados da outra. Quem administra o projeto no Supabase consegue ver todos.
+
+## 8. Instalar no celular
+Instalado, o app abre pelo ícone e funciona sem internet.
+- **iPhone:** abra o endereço no **Safari**, toque em **Compartilhar** (o quadrado com a seta para cima) e em **Adicionar à Tela de Início**.
+- **Android:** abra no **Chrome**, toque em **⋮** e em **Instalar app** (ou **Adicionar à tela inicial**).
+- **Computador:** no Chrome ou no Edge, clique no ícone de instalar no fim da barra de endereço.
+
+Quando houver uma versão nova, ela aparece ao fechar e abrir o app de novo.
+
+## 9. Guardar uma cópia
+Em **Ajustes → Backup**, toque em **Baixar backup**. O arquivo `.json` leva tudo, inclusive as capas. Guarde no Google Drive ou no iCloud, uma vez por mês. Para trazer de volta, use **Escolher arquivo**: o app mostra o que vai entrar antes de confirmar, e nada se repete.
+
+As planilhas (`.csv`) são para olhar no Excel ou no Google Planilhas. Elas não servem para restaurar.

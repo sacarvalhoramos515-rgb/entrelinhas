@@ -21,6 +21,7 @@ const COLUNAS = {
   leituras: 'id, livro_id, numero, status, medida, posicao_inicial, data_inicio, data_fim, nota, resenha, recomenda, criado_em',
   progressos: 'id, leitura_id, data, posicao, criado_em',
   sagas: 'id, nome, total_volumes, criado_em',
+  comentarios: 'id, livro_id, leitura_id, pagina, porcentagem, tipo, texto, reacao, favorito, criado_em',
 }
 const PAGINA = 1000 // o Supabase devolve no máximo mil linhas por vez
 
@@ -34,9 +35,11 @@ async function lerTudo<T>(tabela: keyof typeof COLUNAS, usuaria: string): Promis
   }
 }
 async function gravarLinhas(tabela: keyof typeof COLUNAS, linhas: object[] | undefined) {
-  if (!linhas?.length) return
-  const { error } = await supabase.from(tabela).upsert(linhas)
-  if (error) throw error
+  // Em partes, para um backup grande caber.
+  for (let i = 0; i < (linhas?.length ?? 0); i += 500) {
+    const { error } = await supabase.from(tabela).upsert(linhas!.slice(i, i + 500))
+    if (error) throw error
+  }
 }
 
 const noSupabase: Repositorio = {
@@ -59,13 +62,14 @@ const noSupabase: Repositorio = {
     if (error) throw error
   },
   async biblioteca(usuaria) {
-    const [livros, leituras, progressos, sagas] = await Promise.all([
+    const [livros, leituras, progressos, sagas, comentarios] = await Promise.all([
       lerTudo<Biblioteca['livros'][number]>('livros', usuaria),
       lerTudo<Biblioteca['leituras'][number]>('leituras', usuaria),
       lerTudo<Biblioteca['progressos'][number]>('progressos', usuaria),
       lerTudo<Biblioteca['sagas'][number]>('sagas', usuaria),
+      lerTudo<Biblioteca['comentarios'][number]>('comentarios', usuaria),
     ])
-    return { livros, leituras, progressos, sagas }
+    return { livros, leituras, progressos, sagas, comentarios }
   },
   // Cada passo pode ser repetido sem duplicar. A ordem respeita as ligações entre as tabelas.
   async executar(op) {
@@ -77,8 +81,10 @@ const noSupabase: Repositorio = {
     await gravarLinhas('livros', op.livros)
     await gravarLinhas('leituras', op.leituras)
     await gravarLinhas('progressos', op.progressos)
-    if (op.apagarProgressos?.length) {
-      const { error } = await supabase.from('progressos').delete().in('id', op.apagarProgressos)
+    await gravarLinhas('comentarios', op.comentarios)
+    for (const [tabela, ids] of [['progressos', op.apagarProgressos], ['comentarios', op.apagarComentarios]] as const) {
+      if (!ids?.length) continue
+      const { error } = await supabase.from(tabela).delete().in('id', ids)
       if (error) throw error
     }
     if (op.apagarLivro) {

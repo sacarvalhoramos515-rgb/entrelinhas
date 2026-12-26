@@ -1,7 +1,7 @@
 import type { Item } from '../dados/biblioteca'
 import { diasEntre, formatarData } from '../lib/datas'
 import { formatarNumero } from '../lib/numeros'
-import { Botao } from './Basicos'
+import { FormAvaliacao } from './Avaliacao'
 import { Capa } from './Capa'
 import { Painel } from './Painel'
 
@@ -22,8 +22,7 @@ export function Comemoracao({ item, aoFechar }: { item?: Item; aoFechar(): void 
               {[item.livro.total_paginas && `${formatarNumero(item.livro.total_paginas)} páginas`, dias && (dias === 1 ? 'em um dia' : `em ${dias} dias`), l.data_fim && `até ${formatarData(l.data_fim)}`].filter(Boolean).join(' · ')}
             </p>
           </div>
-          <p>Suas estrelas e a resenha chegam na próxima etapa do app. O livro já está guardado entre os concluídos.</p>
-          <Botao onClick={aoFechar} className="w-full">Que delícia</Botao>
+          {l.status === 'concluido' && <div className="w-full border-t border-linha pt-5"><FormAvaliacao key={l.id} item={item} aoFechar={aoFechar} adiar="Avaliar depois" /></div>}
         </div>
       )}
     </Painel>

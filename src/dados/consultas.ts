@@ -120,8 +120,10 @@ export function useBiblioteca() {
     // O que ainda não foi enviado é reaplicado por cima do que veio do servidor.
     queryFn: async () => alteracoesPendentes(id).reduce((b, { op }) => aplicar(b, op), await repositorio.biblioteca(id)),
   })
-  const itens = useMemo(() => montarItens(consulta.data ?? VAZIA), [consulta.data])
-  return { ...consulta, acervo: consulta.data ?? VAZIA, itens }
+  // Junta com VAZIA porque o que ficou guardado por uma versão antiga pode não ter todas as listas.
+  const acervo = useMemo<Biblioteca>(() => ({ ...VAZIA, ...consulta.data }), [consulta.data])
+  const itens = useMemo(() => montarItens(acervo), [acervo])
+  return { ...consulta, acervo, itens }
 }
 export function useAlterar() {
   const { id } = useUsuaria()

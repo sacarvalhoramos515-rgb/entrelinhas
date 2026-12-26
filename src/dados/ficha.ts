@@ -103,7 +103,7 @@ export function montarOperacao(f: Ficha, acervo: Biblioteca, usuaria: string, ho
       data_inicio: comecou ? f.inicio : null, data_fim: null, nota: null, resenha: null, recomenda: null, criado_em,
     }
     op.leituras = [leitura]
-    if (f.status === 'concluido' && f.fim) Object.assign(op, concluir({ livro, saga: saga ?? null, leituras: [leitura], atual: leitura, registros: [] }, f.fim, agora).op)
+    if (f.status === 'concluido' && f.fim) Object.assign(op, concluir({ livro, saga: saga ?? null, leituras: [leitura], atual: leitura, registros: [], comentarios: [] }, f.fim, agora).op)
   }
   return Object.keys(erros).length ? { erros } : { op, livroId: livro.id }
 }

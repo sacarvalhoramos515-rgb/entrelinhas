@@ -8,9 +8,9 @@ Diário de leitura pessoal, em português do Brasil. Explique configuração pas
 ## Etapas
 1. ✅ Visual, navegação, login e banco
 2. ✅ Adicionar leituras (digitar o título já traz a capa: caminho principal do cadastro), estante, progresso
-3. Comentários e avaliação
-4. Metas, sequência, sagas, estatísticas
-5. Retrospectiva, backup, PWA, revisão do deploy
+3. ✅ Comentários e avaliação
+4. ✅ Metas, sequência, sagas, estatísticas
+5. ✅ Retrospectiva, backup, PWA, revisão do deploy
 
 ## Decisões
 - Só tons de rosa, sem cinza, branco ou preto puro. Cores em `src/estilos.css`; `testes/contraste.test.ts` cobra AA. `#D6336C` não passa em AA com texto pequeno: use `acao-forte`.
@@ -27,4 +27,9 @@ Diário de leitura pessoal, em português do Brasil. Explique configuração pas
 - Google Books exige chave: chamar por função na Vercel (`api/`, em JS com JSDoc), nunca do navegador. Sem `GOOGLE_BOOKS_KEY`, a busca usa só a Open Library. Capas são copiadas para o Storage, e o caminho nunca é reaproveitado.
 - Toda mudança em livros, leituras e progressos é uma `Operacao` (`src/dados/biblioteca.ts`), aplicada na tela na hora e repetível sem duplicar. As regras puras ficam em `src/lib/progresso.ts` e `src/dados/ficha.ts`.
 - O formulário não registra como lidas as páginas anteriores ao cadastro (`posicao_inicial`); livro cadastrado já concluído soma tudo no dia do fim.
+- Reações são rostos desenhados em SVG (`src/componentes/Reacoes.tsx`), não emojis do sistema, para tudo ficar rosa.
+- Ritmo da meta, sequência, previsão, sagas e estatísticas são funções puras em `src/lib/jornada.ts`, calculadas do acervo: nada disso é gravado.
+- Backup (`src/dados/copia.ts`): o arquivo é conferido campo a campo antes de entrar. Em outra conta os ids são derivados, então importar duas vezes não duplica.
+- PWA: `vite.config.ts` gera `sw.js`, registrado em `src/lib/instalar.ts`. A versão nova entra na próxima abertura, sem recarregar a tela. `/api/` nunca passa pelo cache.
+- A imagem da retrospectiva é um canvas de 1080×1920 (`src/lib/cartaz.ts`).
 - Conferir telas em 390px e 1440px (e 360px) ao fim de cada etapa, nos dois temas.

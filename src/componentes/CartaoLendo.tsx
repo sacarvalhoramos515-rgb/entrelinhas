@@ -27,6 +27,7 @@ export function ControlesProgresso({ item }: { item: Item }) {
 }
 
 export function CartaoLendo({ item, destaque }: { item: Item; destaque?: boolean }) {
+  const { comentar } = useAcoes()
   const { livro, atual, registros } = item
   const posicao = posicaoAtual(atual, registros)
   const pct = porcentagem(posicao, totalEm(livro, atual.medida))
@@ -42,6 +43,7 @@ export function CartaoLendo({ item, destaque }: { item: Item; destaque?: boolean
           {pct !== null && <Progresso valor={pct} rotulo={`Progresso de ${livro.titulo}`} />}
           <p className="mb-4 tabular-nums">{descrever(livro, atual.medida, posicao)}</p>
           <ControlesProgresso item={item} />
+          <Botao tipo="leve" className="mt-1 -mb-2 -ml-2" onClick={() => comentar(livro.id)}>Comentar</Botao>
         </div>
       </div>
     </article>

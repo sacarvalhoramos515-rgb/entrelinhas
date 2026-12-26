@@ -1,5 +1,6 @@
 import type { Biblioteca, Item, Leitura, Livro, Medida, Operacao, Progresso } from '../dados/biblioteca'
 import { agrupar, ordenarRegistros } from '../dados/biblioteca'
+import { formatarData } from './datas'
 import { formatarNumero } from './numeros'
 
 /** Fim do livro na medida pedida: páginas, 100 ou minutos. null quando ainda não foi informado. */
@@ -138,6 +139,29 @@ export function mudarStatus(item: Item, status: 'quero_ler' | 'lendo' | 'pausado
   return { op: { leituras: [l] }, desfazer: { leituras: [item.atual] }, concluiu: false }
 }
 
+/** Corrige início e fim. Ao concluir, o último registro carrega a data do fim: os dois mudam juntos. */
+export function mudarDatas(item: Item, inicio: string | null, fim: string | null, hoje: string): { erros: { inicio?: string; fim?: string }; op: Operacao } {
+  const { atual, registros } = item
+  const erros: { inicio?: string; fim?: string } = {}
+  const concluido = atual.status === 'concluido'
+  const ultimo = registros.at(-1)
+  const fechou = concluido && ultimo !== undefined && ultimo.data === atual.data_fim
+  const outros = fechou ? registros.slice(0, -1) : registros
+  const anterior = outros.at(-1)
+  if (inicio && inicio > hoje) erros.inicio = 'Essa data ainda não chegou.'
+  else if (inicio && outros[0] && inicio > outros[0].data) erros.inicio = `Seu primeiro registro é de ${formatarData(outros[0].data)}.`
+  else if (inicio && concluido && fim && inicio > fim) erros.inicio = 'O início não pode ser depois do fim.'
+  if (concluido) {
+    if (!fim) erros.fim = 'Quando você terminou?'
+    else if (fim > hoje) erros.fim = 'Essa data ainda não chegou.'
+    else if (anterior && fim < anterior.data) erros.fim = `Há um registro de ${formatarData(anterior.data)}.`
+  }
+  return {
+    erros,
+    op: { leituras: [{ ...atual, data_inicio: inicio, data_fim: concluido ? fim : null }], progressos: fechou && fim && fim !== ultimo.data ? [{ ...ultimo, data: fim }] : [] },
+  }
+}
+
 export function novaLeitura(item: Item, hoje: string, agora = new Date()): Leitura {
   return {
     id: crypto.randomUUID(), livro_id: item.livro.id, numero: item.atual.numero + 1, status: 'lendo', medida: medidaPadrao(item.livro), posicao_inicial: 0,
@@ -148,23 +172,27 @@ export function novaLeitura(item: Item, hoje: string, agora = new Date()): Leitu
 // ───────────── Contas por dia e por ano ─────────────
 
 /**
- * Páginas lidas em cada dia. Se um registro posterior volta atrás (correção), ele vale também
- * para os anteriores: assim a soma nunca passa da posição real.
+ * Quanto a posição avançou em cada dia, na medida da leitura. Se um registro posterior volta atrás
+ * (correção), ele vale também para os anteriores: assim a soma nunca passa da posição real.
  */
-export function paginasPorDia(livro: Livro, leitura: Leitura, registros: Progresso[]): Map<string, number> {
+export function avancoPorDia(leitura: Leitura, registros: Progresso[]): Map<string, number> {
   const dias = new Map<string, number>()
-  const total = totalEm(livro, leitura.medida)
-  const paginasPorUnidade = leitura.medida === 'pagina' ? 1 : livro.total_paginas && total ? livro.total_paginas / total : 0
   const ordenados = ordenarRegistros(registros)
   const reais: number[] = []
   let menor = Infinity
   for (let i = ordenados.length - 1; i >= 0; i--) reais[i] = menor = Math.min(menor, ordenados[i].posicao)
   let anterior = leitura.posicao_inicial
   ordenados.forEach((r, i) => {
-    dias.set(r.data, (dias.get(r.data) ?? 0) + Math.max(0, reais[i] - anterior) * paginasPorUnidade)
+    dias.set(r.data, (dias.get(r.data) ?? 0) + Math.max(0, reais[i] - anterior))
     anterior = Math.max(anterior, reais[i])
   })
   return dias
+}
+
+export function paginasPorDia(livro: Livro, leitura: Leitura, registros: Progresso[]): Map<string, number> {
+  const total = totalEm(livro, leitura.medida)
+  const paginasPorUnidade = leitura.medida === 'pagina' ? 1 : livro.total_paginas && total ? livro.total_paginas / total : 0
+  return new Map([...avancoPorDia(leitura, registros)].map(([dia, n]) => [dia, n * paginasPorUnidade]))
 }
 
 /** Soma de páginas de todos os livros, dia a dia. Todo dia com registro aparece, mesmo sem páginas. */

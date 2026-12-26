@@ -4,14 +4,17 @@ import { useAcoes } from '../componentes/Acoes'
 import { Botao, CabecalhoTela } from '../componentes/Basicos'
 import { Selecao } from '../componentes/Campos'
 import { Capa } from '../componentes/Capa'
-import { IconeMais } from '../componentes/Icones'
+import { Estrelas } from '../componentes/Estrelas'
+import { IconeMais, IconeSortear } from '../componentes/Icones'
+import { CartaoSaga } from '../componentes/Sagas'
 import { STATUS, TIPOS, type Item, type Status, type Tipo } from '../dados/biblioteca'
 import { useBiblioteca } from '../dados/consultas'
 import { formatarData } from '../lib/datas'
 import { explicarErro } from '../lib/erros'
+import { montarSagas } from '../lib/jornada'
 import { porcentagem, posicaoAtual, totalEm } from '../lib/progresso'
 
-const ORDENS = { recentes: 'Recentes', titulo: 'Título', autor: 'Autor', saga: 'Saga e volume', progresso: 'Progresso' } as const
+const ORDENS = { recentes: 'Recentes', titulo: 'Título', autor: 'Autor', saga: 'Saga e volume', nota: 'Minha nota', progresso: 'Progresso' } as const
 type Ordem = keyof typeof ORDENS
 const GRADE = 'grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
 
@@ -23,10 +26,12 @@ const COMPARAR: Record<Ordem, (a: Item, b: Item) => number> = {
   titulo: (a, b) => texto(a.livro.titulo, b.livro.titulo),
   autor: (a, b) => texto(a.livro.autores[0] ?? '\uffff', b.livro.autores[0] ?? '\uffff') || texto(a.livro.titulo, b.livro.titulo),
   saga: (a, b) => texto(a.saga?.nome ?? '\uffff', b.saga?.nome ?? '\uffff') || (a.livro.volume ?? 0) - (b.livro.volume ?? 0) || texto(a.livro.titulo, b.livro.titulo),
+  nota: (a, b) => (b.atual.nota ?? 0) - (a.atual.nota ?? 0),
   progresso: (a, b) => avanco(b) - avanco(a),
 }
 
 export function Estante() {
+  const { sortear } = useAcoes()
   const { itens, isPending, isError, error, data, refetch } = useBiblioteca()
   const [params, setParams] = useSearchParams()
   const status = (params.get('situacao') ?? 'todos') as Status | 'todos'
@@ -44,9 +49,23 @@ export function Estante() {
   const mostrados = doTipo.filter((i) => status === 'todos' || i.atual.status === status).sort(COMPARAR[ordem] ?? COMPARAR.recentes)
   const quantos = (s: string) => (s === 'todos' ? doTipo.length : doTipo.filter((i) => i.atual.status === s).length)
 
+  const sagas = montarSagas(itens)
+  const verSagas = params.get('ver') === 'sagas' && sagas.length > 0
+
   return (
     <>
-      <CabecalhoTela titulo="Estante" />
+      <div className="flex flex-wrap items-start justify-between gap-x-5">
+        <CabecalhoTela titulo="Estante" />
+        {itens.some((i) => i.atual.status === 'quero_ler') && <Botao tipo="contorno" className="mb-6 px-5" onClick={sortear}><IconeSortear className="size-5" /> O que ler agora?</Botao>}
+      </div>
+      {sagas.length > 0 && (
+        <div role="group" aria-label="Ver por" className="mb-6 flex gap-7 border-b border-linha">
+          {([['livros', 'Livros'], ['sagas', 'Sagas']] as const).map(([v, nome]) => (
+            <button key={v} type="button" aria-pressed={verSagas === (v === 'sagas')} onClick={() => por('ver', v, 'livros')} className={`relative min-h-12 pr-5 font-serif text-xl ${verSagas === (v === 'sagas') ? 'text-titulo' : 'text-suave'}`}>{nome}{verSagas === (v === 'sagas') && <span className="fita surgir absolute top-full right-0 -mt-px h-6 w-3" />}</button>
+          ))}
+        </div>
+      )}
+      {verSagas ? <div className={`grid grid-cols-1 gap-5 lg:gap-7 ${sagas.length > 1 ? 'xl:grid-cols-2' : ''}`}>{sagas.map((c) => <CartaoSaga key={c.saga.id} colecao={c} />)}</div> : <>
       <div className="mb-8 grid gap-4 lg:mb-10">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1fr)_12rem_13rem]">
           <div className="col-span-2 lg:col-span-1">
@@ -69,6 +88,7 @@ export function Estante() {
       ) : (
         <ul className={`${GRADE} gap-y-9 lg:gap-y-12`}>{mostrados.map((i) => <NaPrateleira key={i.livro.id} item={i} />)}</ul>
       )}
+      </>}
     </>
   )
 }
@@ -85,6 +105,7 @@ function NaPrateleira({ item }: { item: Item }) {
         <div className="px-2 pt-3 sm:px-3 lg:px-4">
           <p className="line-clamp-2 leading-snug font-semibold text-titulo">{livro.titulo}</p>
           <p className="mt-0.5 line-clamp-2 text-sm text-suave">{andamento ? `${STATUS[atual.status]}, ${avanco(item)}%` : atual.status === 'concluido' && atual.data_fim ? `Lido em ${formatarData(atual.data_fim)}` : atual.status === 'quero_ler' ? (livro.autores[0] ?? STATUS.quero_ler) : STATUS[atual.status]}</p>
+          {atual.nota && <Estrelas nota={atual.nota} className="mt-1 h-4" />}
         </div>
       </Link>
     </li>

@@ -4,13 +4,13 @@ import { useCapa } from '../lib/capas'
 
 type Dados = Pick<Livro, 'titulo' | 'autores'>
 // Uma capa é um objeto: suas cores não mudam com o tema.
-const CORES = [
+export const CORES = [
   { fundo: '#8a1c4a', letra: '#ffe4ec', fio: '#f78fb3', forma: '#b93468' },
   { fundo: '#f9b3ca', letra: '#6b1238', fio: '#8a1c4a', forma: '#fbd0de' },
   { fundo: '#c2255c', letra: '#fff5f8', fio: '#ffc2d6', forma: '#a81a4c' },
   { fundo: '#ffd9e4', letra: '#8a1c4a', fio: '#d6336c', forma: '#fbb9ce' },
 ]
-const sorteio = (t: string) => [...t].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)
+export const sorteio = (t: string) => [...t].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7)
 
 /** Capa provisória: sempre a mesma para o mesmo livro. */
 export function CapaProvisoria({ titulo, autores }: Dados) {

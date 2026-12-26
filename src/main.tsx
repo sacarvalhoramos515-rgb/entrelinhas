@@ -10,6 +10,7 @@ import { App, Protecao } from './App'
 import { ProvedorAvisos } from './componentes/Avisos'
 import { cliente, opcoesPersistencia, retomarEnvios } from './dados/consultas'
 import { apagarLocais } from './lib/armazenamento'
+import { registrarServico } from './lib/instalar'
 import { ProvedorSessao } from './lib/sessao'
 import { DEMO } from './lib/supabase'
 
@@ -22,6 +23,7 @@ const Dados = ({ children }: { children: ReactNode }) =>
     </PersistQueryClientProvider>
   )
 apagarLocais('cache') // o cache mudou para o IndexedDB na etapa 2
+if (!DEMO) registrarServico()
 const Rotas = DEMO ? MemoryRouter : BrowserRouter
 
 createRoot(document.getElementById('raiz')!).render(

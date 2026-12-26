@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useMeta, useSalvarMeta } from '../dados/consultas'
 import { gravar } from '../dados/gravar'
-import { ANO_DA_META } from '../lib/datas'
+import { paraISO } from '../lib/datas'
+import { anoDaMeta } from '../lib/jornada'
 import { explicarErro } from '../lib/erros'
 import { formatarNumero, lerInteiro } from '../lib/numeros'
 import { useRascunho } from '../lib/rascunho'
@@ -11,10 +12,11 @@ import { Alerta, Botao, Campo } from './Basicos'
 const texto = (n: number | null | undefined) => (n ? formatarNumero(n) : '')
 
 export function FormMeta({ aoSalvar }: { aoSalvar?(): void }) {
+  const ano = anoDaMeta(paraISO(new Date()))
   const avisar = useAviso()
-  const { data: meta } = useMeta(ANO_DA_META)
+  const { data: meta } = useMeta(ano)
   const { salvar, isPending } = useSalvarMeta()
-  const { valor, mudar, limpar, alterado } = useRascunho('meta', { livros: texto(meta?.livros), paginas: texto(meta?.paginas) })
+  const { valor, mudar, limpar, alterado } = useRascunho(`meta:${ano}`, { livros: texto(meta?.livros), paginas: texto(meta?.paginas) })
   const [erro, setErro] = useState<string | null>(null)
   const livros = lerInteiro(valor.livros)
   const paginas = lerInteiro(valor.paginas)
@@ -25,7 +27,7 @@ export function FormMeta({ aoSalvar }: { aoSalvar?(): void }) {
     setErro(null)
     if (erroLivros || erroPaginas) return
     try {
-      const r = await gravar(salvar({ ano: ANO_DA_META, livros, paginas }))
+      const r = await gravar(salvar({ ano, livros, paginas }))
       avisar(r === 'salvo' ? 'Meta salva.' : 'Meta guardada neste aparelho. Envio quando a internet voltar.')
     } catch (e) {
       return setErro(explicarErro(e))

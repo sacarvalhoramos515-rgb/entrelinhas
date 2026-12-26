@@ -1,13 +1,16 @@
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useAviso } from '../componentes/Avisos'
+import { Backup } from '../componentes/Backup'
 import { Alerta, Botao, CabecalhoTela, Campo } from '../componentes/Basicos'
 import { FormMeta } from '../componentes/FormMeta'
 import { IconeSair } from '../componentes/Icones'
+import { Instalar } from '../componentes/Instalar'
 import { usePerfil, useSalvarPerfil, useTemPendencias } from '../dados/consultas'
 import { gravar } from '../dados/gravar'
-import { ANO_DA_META } from '../lib/datas'
+import { paraISO } from '../lib/datas'
 import { explicarErro } from '../lib/erros'
+import { anoDaMeta } from '../lib/jornada'
 import { useRascunho } from '../lib/rascunho'
 import { useSessao, useUsuaria } from '../lib/sessao'
 import { definirTema, useTema, type Tema } from '../lib/tema'
@@ -23,12 +26,13 @@ export function Ajustes() {
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-7">
         <div className="grid gap-5 lg:gap-7">
           <Secao titulo="Como chamo você?"><FormNome /></Secao>
-          <Secao titulo={`Meta de ${ANO_DA_META}`}><FormMeta /></Secao>
+          <Secao titulo={`Meta de ${anoDaMeta(paraISO(new Date()))}`}><FormMeta /></Secao>
         </div>
         <div className="grid gap-5 lg:gap-7">
           <Secao titulo="Aparência"><EscolhaTema /></Secao>
           <Secao titulo="Conta"><Conta /></Secao>
-          <Secao titulo="Backup"><p>Na Etapa 5 você vai poder baixar tudo em JSON e CSV, e trazer de volta quando precisar.</p></Secao>
+          <Secao titulo="Backup"><Backup /></Secao>
+          <Instalar />
         </div>
       </div>
     </>

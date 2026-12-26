@@ -14,6 +14,7 @@ import { Estante } from './paginas/Estante'
 import { Estatisticas } from './paginas/Estatisticas'
 import { Inicio } from './paginas/Inicio'
 import { PaginaLivro } from './paginas/Livro'
+import { Retrospectiva } from './paginas/Retrospectiva'
 
 export function App() {
   const { estado } = useSessao()
@@ -31,6 +32,7 @@ export function App() {
           <Route path="livro/:id" element={<PaginaLivro />} />
           <Route path="comentarios" element={<Comentarios />} />
           <Route path="estatisticas" element={<Estatisticas />} />
+          <Route path="retrospectiva" element={<Retrospectiva />} />
           <Route path="ajustes" element={<Ajustes />} />
           <Route path="*" element={<NaoEncontrada />} />
         </Route>
