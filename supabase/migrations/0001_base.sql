@@ -160,6 +160,15 @@ create trigger validar before insert or update on public.progressos
 
 -- ───────────── Segurança: cada pessoa só acessa o que é seu ─────────────
 
+-- Escrito tabela por tabela para o SQL Editor reconhecer que a proteção está ligada.
+alter table public.perfis enable row level security;
+alter table public.metas enable row level security;
+alter table public.sagas enable row level security;
+alter table public.livros enable row level security;
+alter table public.leituras enable row level security;
+alter table public.progressos enable row level security;
+alter table public.comentarios enable row level security;
+
 do $$
 declare
   t text;
@@ -169,7 +178,6 @@ begin
     dono := case t when 'perfis' then 'id' else 'user_id' end;
     execute format('create trigger marcar before update on public.%I
                     for each row execute function public.marcar_atualizacao()', t);
-    execute format('alter table public.%I enable row level security', t);
     execute format('create policy "somente a dona" on public.%I for all to authenticated
                     using ((select auth.uid()) = %I) with check ((select auth.uid()) = %I)', t, dono, dono);
     execute format('revoke all on public.%I from anon, authenticated', t);
