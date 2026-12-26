@@ -1,0 +1,183 @@
+// Entrelinhas · widget da leitura atual, para o app Scriptable.
+// Este texto tem o seu código: não publique nem mande para ninguém.
+const APP = "__APP__"
+const SERVIDOR = "__SERVIDOR__"
+const CHAVE = "__CHAVE__"
+const CODIGO = "__CODIGO__"
+
+const cor = (claro, escuro) => Color.dynamic(new Color(claro), new Color(escuro))
+const FUNDO = cor("#ffe4ec", "#3d1026")
+const TITULO = cor("#8a1c4a", "#ffc2d6")
+const TEXTO = cor("#8a1c4a", "#f9b3ca")
+const TRILHO = cor("#ffc2d6", "#6b2145")
+const CHEIO = cor("#d6336c", "#f78fb3")
+const CAPAS = [["#8a1c4a", "#ffe4ec"], ["#f9b3ca", "#6b1238"], ["#c2255c", "#fff5f8"], ["#ffd9e4", "#8a1c4a"]]
+const serifa = (n) => new Font("Cochin-Bold", n)
+
+const familia = config.widgetFamily || "medium"
+const naTelaBloqueada = familia.startsWith("accessory")
+const lado = Math.min(Device.screenSize().width, Device.screenSize().height)
+const tablet = lado > 500
+const PEQUENO = tablet || lado <= 320 ? 141 : lado <= 380 ? 148 : 155
+const MEDIO = tablet || lado <= 320 ? 292 : lado <= 380 ? 321 : 329
+
+const resposta = await buscar()
+const widget = montar(resposta)
+widget.url = APP
+widget.refreshAfterDate = new Date(Date.now() + 15 * 60 * 1000)
+Script.setWidget(widget)
+if (config.runsInApp) await widget.presentMedium()
+Script.complete()
+
+// Sem internet, mostra a última leitura guardada no aparelho.
+async function buscar() {
+  const arquivos = FileManager.local()
+  const guardado = arquivos.joinPath(arquivos.documentsDirectory(), "entrelinhas-" + CODIGO.slice(0, 8) + ".json")
+  try {
+    const pedido = new Request(SERVIDOR + "/rest/v1/rpc/leitura_do_widget")
+    pedido.method = "POST"
+    pedido.headers = { apikey: CHAVE, "Content-Type": "application/json" }
+    pedido.body = JSON.stringify({ p_codigo: CODIGO })
+    pedido.timeoutInterval = 15
+    const texto = await pedido.loadString()
+    if (pedido.response.statusCode !== 200) throw new Error("resposta " + pedido.response.statusCode)
+    const dados = JSON.parse(texto)
+    if (!dados) {
+      if (arquivos.fileExists(guardado)) arquivos.remove(guardado)
+      return { aviso: "Este código foi cancelado. Copie o novo em Ajustes." }
+    }
+    arquivos.writeString(guardado, texto)
+    return dados
+  } catch (erro) {
+    if (arquivos.fileExists(guardado)) return JSON.parse(arquivos.readString(guardado))
+    return { aviso: "Não consegui buscar sua leitura. Tento de novo daqui a pouco." }
+  }
+}
+
+function porcento(l) {
+  return l.total ? Math.min(100, Math.max(0, Math.floor((l.posicao / l.total) * 100 + 1e-9))) : null
+}
+function tempo(min) {
+  const h = Math.floor(min / 60), m = Math.round(min % 60)
+  return h === 0 ? m + " min" : m === 0 ? h + "h" : h + "h" + String(m).padStart(2, "0")
+}
+function lugar(l, curto) {
+  if (l.medida === "tempo") return tempo(l.posicao) + (l.total && !curto ? " de " + tempo(l.total) : "")
+  if (l.medida === "porcentagem") return curto ? "lido" : porcento(l) + "% lido"
+  return (curto ? "pág. " : "Página ") + l.posicao + (l.total && !curto ? " de " + l.total : "")
+}
+
+function montar(r) {
+  const w = new ListWidget()
+  const livros = r.livros || []
+  if (naTelaBloqueada) return bloqueada(w, livros[0], r.aviso)
+  w.backgroundColor = FUNDO
+  w.setPadding(16, 16, 16, 16)
+  if (!livros.length) {
+    escrever(w, r.aviso ? "Entrelinhas" : "Que livro vem agora?", serifa(familia === "small" ? 19 : 22), TITULO, 3)
+    w.addSpacer(6)
+    escrever(w, r.aviso || "Sua próxima leitura aparece aqui.", Font.systemFont(13), TEXTO, 4)
+    w.addSpacer()
+  } else if (familia === "small") pequeno(w, livros[0])
+  else {
+    const varios = familia === "medium" ? livros.slice(0, 1) : livros
+    varios.forEach((l, i) => { if (i) w.addSpacer(14); linha(w, l, varios.length > 2 ? 54 : 70) })
+    if (familia !== "medium") w.addSpacer()
+  }
+  return w
+}
+
+function escrever(onde, texto, fonte, tom, linhas) {
+  const t = onde.addText(texto)
+  t.font = fonte
+  if (tom) t.textColor = tom
+  t.lineLimit = linhas || 1
+  return t
+}
+
+function pequeno(w, l) {
+  const p = porcento(l)
+  const topo = w.addStack()
+  topo.topAlignContent()
+  capa(topo, l, 48)
+  topo.addSpacer(10)
+  const lateral = topo.addStack()
+  lateral.layoutVertically()
+  const numero = escrever(lateral, p === null ? String(l.posicao) : p + "%", serifa(29), TITULO)
+  numero.minimumScaleFactor = 0.6
+  escrever(lateral, lugar(l, true), Font.mediumSystemFont(12), TEXTO).minimumScaleFactor = 0.7
+  w.addSpacer()
+  escrever(w, l.titulo, serifa(15), TITULO).minimumScaleFactor = 0.8
+  if (p !== null) { w.addSpacer(7); barra(w, p, PEQUENO - 32) }
+}
+
+function linha(w, l, larguraCapa) {
+  const p = porcento(l)
+  const faixa = w.addStack()
+  faixa.centerAlignContent()
+  capa(faixa, l, larguraCapa)
+  faixa.addSpacer(14)
+  const lado = faixa.addStack()
+  lado.layoutVertically()
+  escrever(lado, l.titulo, serifa(larguraCapa > 60 ? 20 : 17), TITULO, larguraCapa > 60 ? 2 : 1).minimumScaleFactor = 0.8
+  if (l.autores && l.autores[0]) { lado.addSpacer(2); escrever(lado, l.autores[0], Font.systemFont(13), TEXTO) }
+  lado.addSpacer(9)
+  if (p !== null) { barra(lado, p, MEDIO - 32 - 14 - larguraCapa); lado.addSpacer(7) }
+  escrever(lado, lugar(l) + (p !== null && l.medida !== "porcentagem" ? " · " + p + "%" : ""), Font.mediumSystemFont(13), TEXTO).minimumScaleFactor = 0.8
+  faixa.addSpacer()
+}
+
+function barra(onde, p, largura) {
+  const trilho = onde.addStack()
+  trilho.size = new Size(largura, 7)
+  trilho.backgroundColor = TRILHO
+  trilho.cornerRadius = 3.5
+  const cheio = trilho.addStack()
+  cheio.size = new Size(p === 0 ? 0.1 : Math.max(7, (largura * p) / 100), 7)
+  cheio.backgroundColor = CHEIO
+  cheio.cornerRadius = 3.5
+  cheio.addSpacer()
+  trilho.addSpacer()
+}
+
+function capa(onde, l, largura) {
+  const tamanho = new Size(largura, Math.round(largura * 1.5))
+  if (l.capa) {
+    const figura = Image.fromData(Data.fromBase64String(l.capa))
+    if (figura) {
+      const i = onde.addImage(figura)
+      i.imageSize = tamanho
+      i.cornerRadius = 4
+      return
+    }
+  }
+  const n = [...(l.titulo + l.autores.join())].reduce((s, c) => (s * 31 + c.charCodeAt(0)) >>> 0, 7)
+  const [fundo, letra] = CAPAS[n % 4]
+  const c = onde.addStack()
+  c.layoutVertically()
+  c.size = tamanho
+  c.backgroundColor = new Color(fundo)
+  c.cornerRadius = 4
+  c.borderWidth = 1
+  c.borderColor = new Color("#f78fb3")
+  c.setPadding(7, 6, 6, 5)
+  const nome = escrever(c, l.titulo, serifa(largura > 60 ? 12 : 9), new Color(letra), 4)
+  nome.minimumScaleFactor = 0.6
+  c.addSpacer()
+}
+
+function bloqueada(w, l, aviso) {
+  if (!l) { escrever(w, aviso ? "Entrelinhas sem dados" : "Que livro vem agora?", Font.mediumSystemFont(13), null, 2); return w }
+  const p = porcento(l)
+  if (familia === "accessoryInline") escrever(w, (p === null ? lugar(l, true) : p + "%") + " · " + l.titulo, Font.systemFont(13))
+  else if (familia === "accessoryCircular") {
+    w.addAccessoryWidgetBackground = true
+    const t = escrever(w, p === null ? String(l.posicao) : p + "%", Font.boldRoundedSystemFont(17))
+    t.centerAlignText()
+    t.minimumScaleFactor = 0.6
+  } else {
+    escrever(w, l.titulo, Font.semiboldSystemFont(15))
+    escrever(w, lugar(l) + (p !== null && l.medida !== "porcentagem" ? " · " + p + "%" : ""), Font.systemFont(13)).minimumScaleFactor = 0.8
+  }
+  return w
+}

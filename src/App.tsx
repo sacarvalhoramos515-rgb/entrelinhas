@@ -4,6 +4,7 @@ import { ProvedorAcoes } from './componentes/Acoes'
 import { Botao, CabecalhoTela, Carregando } from './componentes/Basicos'
 import { Estrutura } from './componentes/Estrutura'
 import { usePerfil } from './dados/consultas'
+import { useSincronizarWidget } from './dados/widget'
 import { useSessao } from './lib/sessao'
 import { configurado, NOME_APP } from './lib/supabase'
 import { definirTema } from './lib/tema'
@@ -49,6 +50,7 @@ function Fragmento({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (temaDaConta) definirTema(temaDaConta)
   }, [temaDaConta])
+  useSincronizarWidget()
   const primeira = useRef(true)
   useEffect(() => {
     if (primeira.current) return void (primeira.current = false)

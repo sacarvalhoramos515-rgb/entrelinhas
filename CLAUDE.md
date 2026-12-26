@@ -32,4 +32,5 @@ Diário de leitura pessoal, em português do Brasil. Explique configuração pas
 - Backup (`src/dados/copia.ts`): o arquivo é conferido campo a campo antes de entrar. Em outra conta os ids são derivados, então importar duas vezes não duplica.
 - PWA: `vite.config.ts` gera `sw.js`, registrado em `src/lib/instalar.ts`. A versão nova entra na próxima abertura, sem recarregar a tela. `/api/` nunca passa pelo cache.
 - A imagem da retrospectiva é um canvas de 1080×1920 (`src/lib/cartaz.ts`).
+- Widget do iPhone: script do Scriptable em `src/widget/iphone.txt`, preenchido com o código da pessoa em `src/dados/widget.ts`. Ele lê só `leitura_do_widget(codigo)` (`0002_widget.sql`), única função aberta sem login. As capas vão como miniaturas em `widgets.capas`, porque a pasta de capas é privada.
 - Conferir telas em 390px e 1440px (e 360px) ao fim de cada etapa, nos dois temas.

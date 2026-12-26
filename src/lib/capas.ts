@@ -80,6 +80,22 @@ export async function prepararCapa(arquivo: Blob): Promise<string> {
   }
 }
 
+/** Miniatura 2:3 em JPEG, só o conteúdo em base64: é o que o widget do iPhone lê. */
+export async function miniatura(caminho: string): Promise<string> {
+  const img = new Image()
+  img.src = await obterCapa(caminho)
+  await img.decode()
+  const tela = document.createElement('canvas')
+  tela.width = 220
+  tela.height = 330
+  const escala = Math.max(220 / img.naturalWidth, 330 / img.naturalHeight)
+  const [l, a] = [img.naturalWidth * escala, img.naturalHeight * escala]
+  const ctx = tela.getContext('2d')!
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(img, (220 - l) / 2, (330 - a) / 2, l, a)
+  return tela.toDataURL('image/jpeg', 0.82).split(',')[1]
+}
+
 export function dataUrlParaBlob(dados: string): Blob {
   const [cabecalho, corpo] = dados.split(',')
   return new Blob([Uint8Array.from(atob(corpo), (c) => c.charCodeAt(0))], { type: cabecalho.slice(5).split(';')[0] })

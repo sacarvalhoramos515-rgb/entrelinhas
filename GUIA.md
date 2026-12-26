@@ -17,6 +17,7 @@ São três contas gratuitas, nesta ordem: GitHub (guarda o código), Supabase (g
 1. No menu lateral, abra **SQL Editor** e crie uma consulta nova.
 2. Copie todo o conteúdo de `supabase/migrations/0001_base.sql`, cole e clique em **Run**.
 3. Deve aparecer *Success*. Rode uma vez só: na segunda, ele avisa que já existe, e nada é alterado.
+4. Se for usar o widget do iPhone, faça o mesmo com `supabase/migrations/0002_widget.sql`.
 
 **Criar o seu acesso e fechar a porta**
 1. Abra **Authentication → Users → Add user → Create new user**. Use seu e-mail, uma senha com 8 ou mais caracteres e deixe **Auto Confirm User** marcado.
@@ -72,3 +73,19 @@ Quando houver uma versão nova, ela aparece ao fechar e abrir o app de novo.
 Em **Ajustes → Backup**, toque em **Baixar backup**. O arquivo `.json` leva tudo, inclusive as capas. Guarde no Google Drive ou no iCloud, uma vez por mês. Para trazer de volta, use **Escolher arquivo**: o app mostra o que vai entrar antes de confirmar, e nada se repete.
 
 As planilhas (`.csv`) são para olhar no Excel ou no Google Planilhas. Elas não servem para restaurar.
+
+## 10. Widget no iPhone
+**No Supabase, uma vez só, por quem administra o projeto**
+1. Abra **SQL Editor** e crie uma consulta nova.
+2. Copie todo o conteúdo de `supabase/migrations/0002_widget.sql`, cole e clique em **Run**. Deve aparecer *Success*.
+
+**No iPhone, cada pessoa com a sua conta**
+1. Instale o **Scriptable**, gratuito, pela App Store.
+2. No Entrelinhas, abra **Ajustes → Widget do iPhone**, toque em **Criar meu código** e em **Copiar texto do widget**.
+3. No Scriptable, toque em **+**, cole o texto e toque em **Done**.
+4. Segure o dedo na tela inicial, toque em **Editar → Adicionar Widget**, escolha o Scriptable e o tamanho.
+5. Segure o dedo no widget, toque em **Editar Widget** e, em **Script**, escolha o que você colou.
+
+O iPhone decide quando atualizar, então uma página nova pode demorar um pouco para aparecer. Tocar no widget abre o app no Safari: entre ali uma vez com seu e-mail e senha.
+
+O texto copiado tem um código só seu. Quem tiver esse texto vê o que você está lendo e em que página está. Se ele vazar, toque em **Cancelar este código** e crie outro.

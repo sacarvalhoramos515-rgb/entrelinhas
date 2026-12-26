@@ -6,6 +6,7 @@ import { Alerta, Botao, CabecalhoTela, Campo } from '../componentes/Basicos'
 import { FormMeta } from '../componentes/FormMeta'
 import { IconeSair } from '../componentes/Icones'
 import { Instalar } from '../componentes/Instalar'
+import { WidgetIphone } from '../componentes/WidgetIphone'
 import { usePerfil, useSalvarPerfil, useTemPendencias } from '../dados/consultas'
 import { gravar } from '../dados/gravar'
 import { paraISO } from '../lib/datas'
@@ -33,6 +34,7 @@ export function Ajustes() {
           <Secao titulo="Conta"><Conta /></Secao>
           <Secao titulo="Backup"><Backup /></Secao>
           <Instalar />
+          <WidgetIphone />
         </div>
       </div>
     </>
