@@ -1,0 +1,28 @@
+# Entrelinhas
+
+Diário de leitura pessoal, em português do Brasil. Explique configuração passo a passo, sem jargão.
+
+## Comandos
+- `npm run dev` · `npm test` · `npm run build` (confere tipos) · `npm run demo` (página única sem Supabase, em `dist-demo`)
+
+## Etapas
+1. ✅ Visual, navegação, login e banco
+2. Adicionar leituras (digitar o título já traz a capa: caminho principal do cadastro), estante, progresso
+3. Comentários e avaliação
+4. Metas, sequência, sagas, estatísticas
+5. Retrospectiva, backup, PWA, revisão do deploy
+
+## Decisões
+- Só tons de rosa, sem cinza, branco ou preto puro. Cores em `src/estilos.css`; `testes/contraste.test.ts` cobra AA. `#D6336C` não passa em AA com texto pequeno: use `acao-forte`.
+- Datas de calendário são texto `aaaa-mm-dd` no dia local (`src/lib/datas.ts`), nunca UTC. Na tela, dd/mm/aaaa.
+- `livros` e `leituras` são separados: releitura é nova linha em `leituras`. Páginas por dia são calculadas pela diferença entre `progressos`, não gravadas.
+- `posicao_inicial` (livro começado antes do app) não conta como página lida.
+- Livro conta no ano em que termina; páginas, no dia da leitura. Dezembro de 2026 é aquecimento e não conta na meta de 2027.
+- Abandonado: páginas contam, livro não. Releitura conta. Audiobook só soma páginas se tiver total de páginas.
+- Sequência atravessa a virada do ano, o dia de hoje só pesa depois que termina, e o texto nunca gera culpa.
+- Previsão: média dos últimos 7 dias em que leu aquele livro.
+- Sem tela de cadastro: a conta é criada no painel do Supabase e os cadastros ficam fechados.
+- Gravações usam `setMutationDefaults` em `src/dados/consultas.ts` e `gravar()`, para a fila sem internet sobreviver a fechar o app. Formulários usam `useRascunho`.
+- Toda tabela nova precisa de RLS, política, `grant` para `authenticated` e entrada em `testes/banco.test.ts`.
+- Google Books exige chave: chamar por função na Vercel, nunca do navegador. Capas são copiadas para o Storage.
+- Conferir telas em 390px e 1440px (e 360px) ao fim de cada etapa, nos dois temas.

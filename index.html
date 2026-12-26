@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Entrelinhas</title>
+    <meta name="claude:search" content="Demonstração de um diário de leitura em português, com telas de início, estante, comentários, estatísticas e ajustes. A pessoa navega pelas telas, define uma meta de leitura e troca entre tema claro e escuro. Visual todo em tons de rosa, com ilustrações de livros. Também chamado de app de leituras ou registro de livros." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content="Meu diário de leitura" />
+    <meta name="theme-color" content="#FFF5F8" />
+    <link rel="icon" href="/icone.svg" type="image/svg+xml" />
+    <script>
+      // Aplica o tema antes de desenhar, para a tela não piscar.
+      try {
+        var t = localStorage.getItem('entrelinhas:tema') || 'auto'
+        if (t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro'
+        document.documentElement.dataset.tema = t
+      } catch (e) {
+        document.documentElement.dataset.tema = 'claro'
+      }
+    </script>
+  </head>
+  <body>
+    <div id="raiz"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

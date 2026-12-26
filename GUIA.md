@@ -1,0 +1,45 @@
+# Guia de configuração, sem precisar programar
+
+São três contas gratuitas, nesta ordem: GitHub (guarda o código), Supabase (guarda seus dados) e Vercel (coloca o app no ar). Os nomes dos botões podem mudar um pouco com o tempo.
+
+## 1. GitHub
+1. Abra https://github.com/login. Se não lembrar se tem conta, clique em **Forgot password?** e digite seu e-mail: se chegar uma mensagem, a conta existe.
+2. Se não existir, crie em https://github.com/signup.
+
+## 2. Supabase
+**Criar o projeto**
+1. Entre em https://supabase.com com **Continue with GitHub**.
+2. Clique em **New project**. Nome: `entrelinhas`. Região: **South America (São Paulo)**.
+3. Clique em **Generate a password** para a senha do banco e guarde num lugar seguro. Ela não é a senha do app.
+4. Espere o projeto ficar pronto.
+
+**Criar as tabelas**
+1. No menu lateral, abra **SQL Editor** e crie uma consulta nova.
+2. Copie todo o conteúdo de `supabase/migrations/0001_base.sql`, cole e clique em **Run**.
+3. Deve aparecer *Success*. Rode uma vez só: na segunda, ele avisa que já existe, e nada é alterado.
+
+**Criar o seu acesso e fechar a porta**
+1. Abra **Authentication → Users → Add user → Create new user**. Use seu e-mail, uma senha com 8 ou mais caracteres e deixe **Auto Confirm User** marcado.
+2. Abra **Authentication → Sign In / Providers**, desligue **Allow new users to sign up** e salve. O app não tem tela de cadastro, e isto fecha também o servidor.
+
+**Copiar os dois dados do app**
+1. Clique em **Connect**, no topo do projeto, e copie a **URL** (`https://….supabase.co`).
+2. Copie também a **Publishable key**, que começa com `sb_publishable_`. Ela também fica em **Settings → API Keys**.
+3. Nunca use nem envie a alguém a **Secret key** (`sb_secret_…` ou `service_role`).
+
+## 3. Vercel
+1. Entre em https://vercel.com com **Continue with GitHub**, no plano **Hobby**.
+2. Clique em **Add New → Project** e importe o repositório `entrelinhas`.
+3. Em **Environment Variables**, acrescente:
+   - `VITE_SUPABASE_URL`: a URL
+   - `VITE_SUPABASE_PUBLISHABLE_KEY`: a chave `sb_publishable_…`
+4. Clique em **Deploy** e copie o endereço do app.
+
+## 4. Ligar a recuperação de senha
+No Supabase, abra **Authentication → URL Configuration**:
+- **Site URL**: o endereço do app na Vercel
+- **Redirect URLs**: o mesmo endereço seguido de `/nova-senha`
+
+## 5. Conferir
+- Entre no celular e no computador com o mesmo e-mail.
+- Salve uma meta em um e recarregue o outro: ela deve aparecer.
