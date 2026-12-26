@@ -34,6 +34,7 @@ São três contas gratuitas, nesta ordem: GitHub (guarda o código), Supabase (g
    - `VITE_SUPABASE_URL`: a URL
    - `VITE_SUPABASE_PUBLISHABLE_KEY`: a chave `sb_publishable_…`
 4. Clique em **Deploy** e copie o endereço do app.
+5. Se mudar ou acrescentar uma variável depois, publique de novo em **Deployments → ⋯ → Redeploy**. Só assim o app enxerga a mudança.
 
 ## 4. Ligar a recuperação de senha
 No Supabase, abra **Authentication → URL Configuration**:
