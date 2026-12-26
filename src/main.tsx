@@ -9,6 +9,7 @@ import { BrowserRouter, MemoryRouter } from 'react-router'
 import { App, Protecao } from './App'
 import { ProvedorAvisos } from './componentes/Avisos'
 import { cliente, opcoesPersistencia, retomarEnvios } from './dados/consultas'
+import { apagarLocais } from './lib/armazenamento'
 import { ProvedorSessao } from './lib/sessao'
 import { DEMO } from './lib/supabase'
 
@@ -20,6 +21,7 @@ const Dados = ({ children }: { children: ReactNode }) =>
       {children}
     </PersistQueryClientProvider>
   )
+apagarLocais('cache') // o cache mudou para o IndexedDB na etapa 2
 const Rotas = DEMO ? MemoryRouter : BrowserRouter
 
 createRoot(document.getElementById('raiz')!).render(

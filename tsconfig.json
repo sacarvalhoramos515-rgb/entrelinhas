@@ -10,8 +10,10 @@
     "noUnusedParameters": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
+    "allowJs": true,
+    "checkJs": true,
     "skipLibCheck": true,
     "types": ["vite/client", "node"]
   },
-  "include": ["src", "testes", "vite.config.ts"]
+  "include": ["src", "api", "testes", "vite.config.ts"]
 }

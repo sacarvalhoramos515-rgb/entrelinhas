@@ -7,7 +7,7 @@ Diário de leitura pessoal, em português do Brasil. Explique configuração pas
 
 ## Etapas
 1. ✅ Visual, navegação, login e banco
-2. Adicionar leituras (digitar o título já traz a capa: caminho principal do cadastro), estante, progresso
+2. ✅ Adicionar leituras (digitar o título já traz a capa: caminho principal do cadastro), estante, progresso
 3. Comentários e avaliação
 4. Metas, sequência, sagas, estatísticas
 5. Retrospectiva, backup, PWA, revisão do deploy
@@ -24,5 +24,7 @@ Diário de leitura pessoal, em português do Brasil. Explique configuração pas
 - Uso pela dona e por amigas dela, cada uma com seu diário isolado (RLS). Sem tela de cadastro: as contas são criadas no painel do Supabase e os cadastros ficam fechados. Se crescer, cadastro com código de convite. O e-mail padrão do Supabase só atende a equipe do projeto, então "esqueci minha senha" para amigas exige SMTP próprio.
 - Gravações usam `setMutationDefaults` em `src/dados/consultas.ts` e `gravar()`, para a fila sem internet sobreviver a fechar o app. Formulários usam `useRascunho`.
 - Toda tabela nova precisa de RLS, política, `grant` para `authenticated` e entrada em `testes/banco.test.ts`.
-- Google Books exige chave: chamar por função na Vercel, nunca do navegador. Capas são copiadas para o Storage.
+- Google Books exige chave: chamar por função na Vercel (`api/`, em JS com JSDoc), nunca do navegador. Sem `GOOGLE_BOOKS_KEY`, a busca usa só a Open Library. Capas são copiadas para o Storage, e o caminho nunca é reaproveitado.
+- Toda mudança em livros, leituras e progressos é uma `Operacao` (`src/dados/biblioteca.ts`), aplicada na tela na hora e repetível sem duplicar. As regras puras ficam em `src/lib/progresso.ts` e `src/dados/ficha.ts`.
+- O formulário não registra como lidas as páginas anteriores ao cadastro (`posicao_inicial`); livro cadastrado já concluído soma tudo no dia do fim.
 - Conferir telas em 390px e 1440px (e 360px) ao fim de cada etapa, nos dois temas.

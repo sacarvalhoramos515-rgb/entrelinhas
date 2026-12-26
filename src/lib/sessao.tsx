@@ -2,6 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { gravarLocal, lerLocal } from './armazenamento'
+import { esquecerCapas } from './capas'
 import { ehFalhaDeRede } from './erros'
 import { apagarRascunhos } from './rascunho'
 import { DEMO, supabase } from './supabase'
@@ -69,6 +70,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
           if (error) throw error
         }
         apagarRascunhos()
+        await esquecerCapas()
         setEstado({ fase: 'fora' })
       },
       async pedirNovaSenha(email) {

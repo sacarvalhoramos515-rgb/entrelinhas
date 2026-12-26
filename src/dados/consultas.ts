@@ -1,12 +1,17 @@
-import { createSyncStoragePersister } from '@tanstack/query-sync-storage-persister'
+import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister'
+import { createStore, del, get, set } from 'idb-keyval'
+import { useMemo } from 'react'
 import type { PersistQueryClientOptions } from '@tanstack/react-query-persist-client'
 import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ehFalhaDeRede, ehSessaoPendente } from '../lib/erros'
 import { useUsuaria } from '../lib/sessao'
+import { dataUrlParaBlob, guardarCapa } from '../lib/capas'
+import { aplicar, montarItens, VAZIA, type Biblioteca, type Operacao } from './biblioteca'
 import { avisarRecusa } from './gravar'
 import { repositorio, type Meta, type Perfil } from './repositorio'
 
 const chavePerfil = (u: string) => ['perfil', u]
+const chaveAcervo = (u: string) => ['biblioteca', u]
 const chaveMeta = (u: string, ano: number) => ['meta', u, ano]
 
 const DIA = 86_400_000
@@ -26,6 +31,7 @@ export const cliente = new QueryClient({
  */
 type SalvarPerfil = { usuaria: string; mudancas: Partial<Perfil> }
 type SalvarMeta = { usuaria: string; meta: Meta }
+type Alterar = { usuaria: string; op: Operacao }
 
 cliente.setMutationDefaults(['salvar-perfil'], {
   scope: { id: 'gravacoes' },
@@ -41,19 +47,41 @@ cliente.setMutationDefaults(['salvar-meta'], {
   onSettled: (_d, _e, { usuaria, meta }: SalvarMeta) => cliente.invalidateQueries({ queryKey: chaveMeta(usuaria, meta.ano) }),
 })
 
+
+const alteracoesPendentes = (usuaria: string) =>
+  cliente.getMutationCache().getAll()
+    .filter((m) => m.options.mutationKey?.[0] === 'alterar' && m.state.status === 'pending')
+    .map((m) => m.state.variables as Alterar)
+    .filter((v) => v.usuaria === usuaria)
+
+cliente.setMutationDefaults(['alterar'], {
+  scope: { id: 'gravacoes' },
+  mutationFn: ({ op }: Alterar) => repositorio.executar(op),
+  onMutate: async ({ usuaria, op }: Alterar) => {
+    if (op.capa) await guardarCapa(op.capa.caminho, dataUrlParaBlob(op.capa.dados))
+    await cliente.cancelQueries({ queryKey: chaveAcervo(usuaria) })
+    cliente.setQueryData<Biblioteca>(chaveAcervo(usuaria), (b) => aplicar(b ?? VAZIA, op))
+  },
+  onSettled: (_d, _e, { usuaria }: Alterar) => {
+    // Só confere com o servidor quando a fila esvazia.
+    if (alteracoesPendentes(usuaria).length <= 1) void cliente.invalidateQueries({ queryKey: chaveAcervo(usuaria) })
+  },
+})
+
 /** Ao reabrir o app, retoma tudo o que não terminou de ser enviado. */
 export const retomarEnvios = () =>
   cliente.getMutationCache().getAll().filter((m) => m.state.status === 'pending').forEach((m) => void m.continue().catch(avisarRecusa))
 
-const armazenador = createSyncStoragePersister({
-  key: 'entrelinhas:cache',
-  storage: (() => {
-    try {
-      return window.localStorage
-    } catch {
-      return undefined
-    }
-  })(),
+// IndexedDB: o localStorage é pequeno demais para o acervo e as capas à espera de envio.
+const gaveta = typeof indexedDB === 'undefined' ? null : createStore('entrelinhas', 'cache')
+const armazenador = createAsyncStoragePersister({
+  key: 'cache',
+  throttleTime: 150,
+  storage: gaveta && {
+    getItem: (k) => get<string>(k, gaveta).then((v) => v ?? null),
+    setItem: (k, v: string) => set(k, v, gaveta),
+    removeItem: (k) => del(k, gaveta),
+  },
 })
 export const opcoesPersistencia: Omit<PersistQueryClientOptions, 'queryClient'> = {
   persister: armazenador,
@@ -61,7 +89,7 @@ export const opcoesPersistencia: Omit<PersistQueryClientOptions, 'queryClient'> 
   buster: '1',
   dehydrateOptions: {
     // Uma atualização que falhou não apaga o que já estava guardado.
-    shouldDehydrateQuery: (q) => q.state.data !== undefined,
+    shouldDehydrateQuery: (q) => q.state.data !== undefined && q.queryKey[0] !== 'busca',
     // Inclui envios em andamento, não só os pausados.
     shouldDehydrateMutation: (m) => m.state.status === 'pending',
   },
@@ -84,6 +112,21 @@ export function useSalvarMeta() {
   const { id } = useUsuaria()
   const m = useMutation<void, Error, SalvarMeta>({ mutationKey: ['salvar-meta'] })
   return { ...m, salvar: (meta: Meta) => m.mutateAsync({ usuaria: id, meta }) }
+}
+export function useBiblioteca() {
+  const { id } = useUsuaria()
+  const consulta = useQuery({
+    queryKey: chaveAcervo(id),
+    // O que ainda não foi enviado é reaplicado por cima do que veio do servidor.
+    queryFn: async () => alteracoesPendentes(id).reduce((b, { op }) => aplicar(b, op), await repositorio.biblioteca(id)),
+  })
+  const itens = useMemo(() => montarItens(consulta.data ?? VAZIA), [consulta.data])
+  return { ...consulta, acervo: consulta.data ?? VAZIA, itens }
+}
+export function useAlterar() {
+  const { id } = useUsuaria()
+  const m = useMutation<void, Error, Alterar>({ mutationKey: ['alterar'] })
+  return { ...m, alterar: (op: Operacao) => m.mutateAsync({ usuaria: id, op }) }
 }
 export function useTemPendencias() {
   const c = useQueryClient()

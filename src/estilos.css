@@ -17,6 +17,10 @@
   --titulo: #8a1c4a;
   --texto: #4a0e2a;
   --suave: #7d2a50;
+  --dia-1: #f9a8c3;
+  --dia-2: #ee6f9b;
+  --dia-3: #d6336c;
+  --dia-4: #8a1c4a;
   --il-lua: #ffe3eb;
   --il-claro: #fff0f4;
   --il-medio: #f9a8c3;
@@ -38,6 +42,10 @@
   --titulo: #ffc2d6;
   --texto: #ffe4ec;
   --suave: #f2b5cc;
+  --dia-1: #7d2550;
+  --dia-2: #b93468;
+  --dia-3: #f0649a;
+  --dia-4: #ffc2d6;
   --il-lua: #7d2550;
   --il-claro: #ffd6e3;
   --il-medio: #d9709a;
@@ -116,6 +124,20 @@
   @starting-style { .painel[open] { translate: 0 1.5rem; opacity: 0; } }
 }
 
+.painel-largo { min-height: min(90dvh, 100dvh - 2rem); }
+@media (min-width: 640px) { .painel-largo { width: min(46rem, 100vw - 3rem); min-height: min(38rem, 90dvh); } }
+
+/* Comemoração: a capa chega e pétalas caem uma vez. */
+@keyframes chegada { from { opacity: 0; transform: translateY(24px) rotate(-6deg) scale(0.9); } 60% { transform: translateY(-6px) rotate(2deg) scale(1.03); } }
+.chegada { animation: chegada 0.8s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.petalas { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.petalas i { position: absolute; top: -20px; width: 13px; height: 17px; border-radius: 90% 10% 90% 10%; opacity: 0; animation: petala linear 1 both; }
+@keyframes petala {
+  0% { opacity: 0; transform: none; }
+  10%, 75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--desvio), 620px) rotate(var(--giro)); }
+}
+
 @keyframes surgir { from { opacity: 0; translate: 0 8px; } }
 .surgir { animation: surgir 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
 @keyframes respirar { 50% { opacity: 0.45; } }
@@ -123,4 +145,13 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+input[type='search']::-webkit-search-cancel-button {
+  appearance: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  cursor: pointer;
+  background: var(--titulo);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m6 6 12 12M18 6 6 18'/%3E%3C/svg%3E") center / contain no-repeat;
 }

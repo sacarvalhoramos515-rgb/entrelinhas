@@ -1,5 +1,6 @@
 import { Component, useEffect, useRef, type ReactNode } from 'react'
 import { Link, Route, Routes, useLocation } from 'react-router'
+import { ProvedorAcoes } from './componentes/Acoes'
 import { Botao, CabecalhoTela, Carregando } from './componentes/Basicos'
 import { Estrutura } from './componentes/Estrutura'
 import { usePerfil } from './dados/consultas'
@@ -12,6 +13,7 @@ import { Comentarios } from './paginas/Comentarios'
 import { Estante } from './paginas/Estante'
 import { Estatisticas } from './paginas/Estatisticas'
 import { Inicio } from './paginas/Inicio'
+import { PaginaLivro } from './paginas/Livro'
 
 export function App() {
   const { estado } = useSessao()
@@ -23,9 +25,10 @@ export function App() {
   return (
     <Fragmento key={estado.usuaria.id}>
       <Routes>
-        <Route element={<Estrutura />}>
+        <Route element={<ProvedorAcoes><Estrutura /></ProvedorAcoes>}>
           <Route index element={<Inicio />} />
           <Route path="estante" element={<Estante />} />
+          <Route path="livro/:id" element={<PaginaLivro />} />
           <Route path="comentarios" element={<Comentarios />} />
           <Route path="estatisticas" element={<Estatisticas />} />
           <Route path="ajustes" element={<Ajustes />} />

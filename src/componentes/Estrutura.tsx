@@ -1,11 +1,10 @@
-import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router'
 import { DEMO, NOME_APP } from '../lib/supabase'
+import { useAcoes } from './Acoes'
 import { Botao } from './Basicos'
 import { FaixaSemInternet } from './Avisos'
 import { IconeAjustes, IconeComentarios, IconeEstante, IconeEstatisticas, IconeInicio, IconeMais } from './Icones'
 import { Logo } from './Ilustracoes'
-import { Painel } from './Painel'
 
 const TELAS = [
   { para: '/', nome: 'Início', Icone: IconeInicio },
@@ -14,11 +13,8 @@ const TELAS = [
   { para: '/estatisticas', nome: 'Estatísticas', Icone: IconeEstatisticas },
 ]
 
-export type ContextoTelas = { adicionar(): void }
-
 export function Estrutura() {
-  const [adicionando, setAdicionando] = useState(false)
-  const adicionar = () => setAdicionando(true)
+  const { adicionar } = useAcoes()
   return (
     <div className="lg:grid lg:min-h-dvh lg:grid-cols-[16.5rem_minmax(0,1fr)]">
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-acao-forte focus:px-5 focus:py-3 focus:text-sobre-acao">Pular para o conteúdo</a>
@@ -40,9 +36,9 @@ export function Estrutura() {
 
       <div className="min-w-0">
         <FaixaSemInternet />
-        {DEMO && <p className="bg-faixa px-4 py-2 text-center text-sm text-titulo">Demonstração da Etapa 1: nada do que você mudar aqui fica salvo.</p>}
+        {DEMO && <p className="bg-faixa px-4 py-2 text-center text-sm text-titulo">Demonstração: nada do que você mudar aqui fica salvo.</p>}
         <main id="conteudo" tabIndex={-1} className="mx-auto max-w-[76rem] px-4 pt-6 pb-[calc(7.5rem+env(safe-area-inset-bottom))] outline-none sm:px-8 lg:px-12 lg:pt-11 lg:pb-16">
-          <Outlet context={{ adicionar } satisfies ContextoTelas} />
+          <Outlet />
         </main>
       </div>
 
@@ -55,12 +51,6 @@ export function Estrutura() {
           {TELAS.slice(2).map((t) => <ItemInferior key={t.para} {...t} />)}
         </div>
       </nav>
-
-      <Painel aberto={adicionando} aoFechar={() => setAdicionando(false)} titulo="Adicionar leitura">
-        <p className="text-lg">Esta parte chega na Etapa 2. Você vai digitar o nome do livro e a capa, o autor e as páginas aparecem sozinhos.</p>
-        <p className="mt-3 text-suave">Vai servir para livro, e-book, HQ, mangá e audiobook.</p>
-        <Botao onClick={() => setAdicionando(false)} className="mt-6 w-full">Entendi</Botao>
-      </Painel>
     </div>
   )
 }

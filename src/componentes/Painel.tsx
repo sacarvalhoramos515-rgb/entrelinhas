@@ -2,12 +2,15 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { IconeFechar } from './Icones'
 
 /** No celular sobe da base; no desktop abre no centro. Esc, fundo e botão fecham. */
-export function Painel({ aberto, aoFechar, titulo, children }: { aberto: boolean; aoFechar(): void; titulo: string; children: ReactNode }) {
+export function Painel({ aberto, aoFechar, titulo, largo, children }: { aberto: boolean; aoFechar(): void; titulo: string; largo?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
     const d = ref.current!
-    if (aberto && !d.open) d.showModal()
+    if (aberto && !d.open) {
+      d.showModal()
+      d.querySelector<HTMLElement>('[data-foco]')?.focus()
+    }
     if (!aberto && d.open) d.close()
   }, [aberto])
   useEffect(() => {
@@ -26,7 +29,7 @@ export function Painel({ aberto, aoFechar, titulo, children }: { aberto: boolean
       aria-labelledby={id}
       onClose={aoFechar}
       onClick={(e) => e.target === ref.current && aoFechar()}
-      className="painel overscroll-contain bg-cartao text-texto shadow-flutua"
+      className={`painel ${largo ? 'painel-largo' : ''} overscroll-contain bg-cartao text-texto shadow-flutua`}
     >
       <div className="px-5 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-7 sm:pt-6 sm:pb-7">
         <div className="mb-5 flex items-start justify-between gap-4">

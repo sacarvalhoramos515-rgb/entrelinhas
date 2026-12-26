@@ -41,11 +41,21 @@ No Supabase, abra **Authentication → URL Configuration**:
 - **Site URL**: o endereço do app na Vercel
 - **Redirect URLs**: o mesmo endereço seguido de `/nova-senha`
 
-## 5. Conferir
-- Entre no celular e no computador com o mesmo e-mail.
-- Salve uma meta em um e recarregue o outro: ela deve aparecer.
+## 5. Ligar a busca do Google Livros
+Sem este passo a busca já funciona com a Open Library. Com ele, acha bem mais livros brasileiros, com capa e sinopse. É gratuito.
+1. Abra https://console.cloud.google.com e entre com sua conta Google. Aceite os termos, se aparecerem. Não precisa cadastrar cartão: se oferecerem um teste gratuito, ignore.
+2. No topo, abra o seletor de projetos, clique em **New project / Novo projeto**, dê o nome `entrelinhas` e crie. Depois confira se ele está selecionado no topo.
+3. Na busca do topo, digite **Books API**, abra o resultado e clique em **Enable / Ativar**.
+4. Abra **APIs & Services → Credentials** (APIs e serviços → Credenciais), clique em **Create credentials → API key** (Criar credenciais → Chave de API).
+5. Em **API restrictions** (Restrições de API), escolha **Restrict key** e marque só **Books API**. Em restrição de aplicativo, deixe **None / Nenhum**. Salve e copie a chave.
+6. Na Vercel, abra o projeto, **Settings → Environment Variables**, e acrescente `GOOGLE_BOOKS_KEY` com essa chave. Escreva o nome assim mesmo, sem `VITE_` na frente: é o que mantém a chave fora do navegador.
+7. Vá em **Deployments → ⋯ → Redeploy**.
 
-## 6. Convidar uma amiga
+## 6. Conferir
+- Entre no celular e no computador com o mesmo e-mail.
+- Adicione um livro em um e recarregue o outro: ele deve aparecer.
+
+## 7. Convidar uma amiga
 1. No Supabase, abra **Authentication → Users → Add user → Create new user**, com o e-mail dela, uma senha provisória e **Auto Confirm User** marcado. Funciona mesmo com os cadastros desligados.
 2. Mande o endereço do app e a senha provisória. Ela troca em **Ajustes → Trocar senha**.
 3. No app, uma não vê os dados da outra. Quem administra o projeto no Supabase consegue ver todos.
