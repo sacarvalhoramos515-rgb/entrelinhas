@@ -1,5 +1,6 @@
 // Roda a migração real num Postgres em memória e tenta furar a segurança.
 import { readFileSync } from 'node:fs'
+import { simplificar } from '../api/_livros.js'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeAll, describe, expect, it } from 'vitest'
 
@@ -44,6 +45,7 @@ beforeAll(async () => {
   await db.exec(readFileSync('supabase/migrations/0001_base.sql', 'utf8'))
   await db.exec(readFileSync('supabase/migrations/0002_widget.sql', 'utf8'))
   await db.exec(readFileSync('supabase/migrations/0003_clube.sql', 'utf8'))
+  await db.exec(readFileSync('supabase/migrations/0004_paginas_clube.sql', 'utf8'))
   await como(ANA, `insert into perfis (nome) values ('Ana')`)
   await como(ANA, `insert into widgets (codigo, capas) values ('${CODIGO}', '{"a.jpg": "abc"}')`)
   await como(ANA, `insert into metas (ano, livros) values (2027, 24)`)
@@ -202,6 +204,40 @@ describe('clube do livro', () => {
     await expect(enviar(BIA, `clube/${clube}/${ANA}/d.jpg`)).rejects.toThrow(/row-level security/)
     await expect(enviar(LIA, `clube/${clube}/${LIA}/d.jpg`)).rejects.toThrow(/row-level security/)
     expect((await como(BIA, `delete from storage.objects where name like 'clube/%'`)).affectedRows).toBe(0)
+  })
+  it('mostra só a página do livro do clube, e só de quem quer mostrar', async () => {
+    const paginas = async (uid: string) => (await como(uid, `select * from paginas_do_clube() order by user_id`)).rows
+    const id = await indicar(BIA, 'Úrsula: a história!')
+    const daAna = await criar(ANA, `insert into livros (titulo, total_paginas) values ('ursula a HISTORIA', 200)`)
+    const lendo = await criar(ANA, `insert into leituras (livro_id, status) values ('${daAna}', 'quero_ler')`)
+    await como(ANA, `insert into progressos (leitura_id, data, posicao) values ('${lendo}', '2027-01-02', 80), ('${lendo}', '2027-01-01', 30)`)
+    expect(await paginas(BIA)).toEqual([]) // o clube ainda não está lendo
+    await rpc(ANA, `mover_no_clube('${id}', 'lendo', ${HOJE})`)
+    expect(await paginas(BIA)).toEqual([]) // "quero ler" não é contado
+    await como(ANA, `update leituras set status = 'lendo' where id = '${lendo}'`)
+    const ponto = { user_id: ANA, terminou: false, medida: 'pagina', posicao: '80.00', total: 200, paginas: 200 }
+    expect(await paginas(BIA)).toEqual([ponto])
+    await como(ANA, `update leituras set status = 'abandonado' where id = '${lendo}'`)
+    expect(await paginas(BIA)).toEqual([ponto])
+    expect(await paginas(LIA)).toEqual([])
+    await expect(paginas(null as never)).rejects.toThrow(/permission denied/)
+    expect((await como(BIA, `select * from progressos where user_id = '${ANA}'`)).rows).toEqual([])
+    // Esconder: só eu mudo a minha escolha
+    expect((await como(BIA, `update clube_membros set mostra_pagina = false where user_id = '${ANA}'`)).affectedRows).toBe(0)
+    await como(ANA, `update clube_membros set mostra_pagina = false where user_id = '${ANA}'`)
+    expect(await paginas(BIA)).toEqual([])
+    await como(ANA, `update clube_membros set mostra_pagina = true where user_id = '${ANA}'`)
+    // Releitura: vale a mais nova, e um segundo livro igual em andamento passa na frente
+    await como(ANA, `insert into leituras (livro_id, numero, status, medida, posicao_inicial, data_fim) values ('${daAna}', 2, 'concluido', 'porcentagem', 100, '2027-02-01')`)
+    expect(await paginas(BIA)).toMatchObject([{ terminou: true, medida: 'porcentagem', total: 100, paginas: 200 }])
+    await como(ANA, `delete from livros where id = '${daAna}'`)
+    await rpc(ANA, `mover_no_clube('${id}', 'indicado', ${HOJE})`)
+    await como(BIA, `delete from clube_livros where id = '${id}'`)
+  })
+  it('acha o mesmo título que o app acharia', async () => {
+    for (const t of ['Úrsula', ' O Coração!  das Trevas ', 'São Bernardo – edição nº 2', '!!!', 'Ação', 'Ünïcode ñ', 'L’Étranger'])
+      expect((await db.query<{ r: string }>('select privado.simplificar($1) r', [t])).rows[0].r).toBe(simplificar(t))
+    await expect(como(BIA, `select privado.simplificar('x')`)).rejects.toThrow(/permission denied/)
   })
   it('quem sai leva o que não foi sorteado; o último que sai fecha o clube', async () => {
     const b = (await como<{ id: string }>(BIA, `select id from clube_livros where user_id = '${BIA}'`)).rows[0].id

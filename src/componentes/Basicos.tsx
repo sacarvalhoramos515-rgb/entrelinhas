@@ -68,10 +68,10 @@ export function CabecalhoTela({ titulo, children }: { titulo: string; children?:
 }
 
 /** Barra com a fita marca-páginas pendurada no ponto em que está. */
-export function Progresso({ valor, rotulo }: { valor: number; rotulo: string }) {
+export function Progresso({ valor, rotulo, trilho = 'bg-linha' }: { valor: number; rotulo: string; trilho?: string }) {
   const pct = Math.min(100, Math.max(0, valor))
   return (
-    <div role="progressbar" aria-label={rotulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className="relative mb-3 h-2.5 rounded-full bg-linha">
+    <div role="progressbar" aria-label={rotulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)} className={`relative mb-3 h-2.5 rounded-full ${trilho}`}>
       <div className="h-full rounded-full bg-apoio transition-[width] duration-700 ease-out" style={{ width: `${pct}%` }} />
       <span className="fita absolute -top-1 h-6 w-3 transition-[left] duration-700 ease-out" style={{ left: `calc((100% - 12px) * ${pct / 100})` }} />
     </div>

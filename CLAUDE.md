@@ -34,6 +34,7 @@ Diário de leitura pessoal, em português do Brasil. Explique configuração pas
 - A imagem da retrospectiva é um canvas de 1080×1920 (`src/lib/cartaz.ts`).
 - Widget do iPhone: script do Scriptable em `src/widget/iphone.txt`, preenchido com o código da pessoa em `src/dados/widget.ts`. Ele lê só `leitura_do_widget(codigo)` (`0002_widget.sql`), única função aberta sem login. As capas vão como miniaturas em `widgets.capas`, porque a pasta de capas é privada.
 - Clube do livro (`0003_clube.sql`, `src/dados/clube.ts`, `src/paginas/Clube.tsx`): única parte dividida entre contas. Cada pessoa fica em um clube por vez (`clube_membros.user_id` é único) e entra por código. Criar, entrar, sortear e mudar a situação só por funções do banco; o sorteio é do servidor, para todas verem o mesmo livro. Nada do clube vai para a fila sem internet nem para o backup.
+- Página de cada uma no livro do clube (`0004_paginas_clube.sql`): `paginas_do_clube()` lê o diário no servidor e devolve só o ponto no livro que o clube está lendo, só de quem tem `mostra_pagina`. O livro é achado pelo título (`privado.simplificar` é a cópia em SQL de `simplificar`). Pausa e abandono não são contados ao clube, e a lista não vira ranking.
 - As capas do clube ficam em `capas/clube/<clube>/<quem enviou>/`. Do clube para o diário, livro e capa são copiados: depois disso, um não altera o outro.
 - Funções usadas só pelas políticas moram no esquema `privado`, fora da API.
 - Conferir telas em 390px e 1440px (e 360px) ao fim de cada etapa, nos dois temas.

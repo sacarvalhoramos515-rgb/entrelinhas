@@ -68,9 +68,14 @@ cliente.setMutationDefaults(['alterar'], {
   },
 })
 
-/** Ao reabrir o app, retoma tudo o que não terminou de ser enviado. */
-export const retomarEnvios = () =>
+/**
+ * Ao reabrir o app, retoma o que não terminou de ser enviado e confere com o servidor, mesmo que a cópia
+ * pareça recente: se o app fechou logo depois de salvar, ela pode ser a de antes.
+ */
+export const retomar = () => {
   cliente.getMutationCache().getAll().filter((m) => m.state.status === 'pending').forEach((m) => void m.continue().catch(avisarRecusa))
+  void cliente.invalidateQueries()
+}
 
 // IndexedDB: o localStorage é pequeno demais para o acervo e as capas à espera de envio.
 const gaveta = typeof indexedDB === 'undefined' ? null : createStore('entrelinhas', 'cache')

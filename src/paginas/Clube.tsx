@@ -2,13 +2,13 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAcoes } from '../componentes/Acoes'
 import { useAviso } from '../componentes/Avisos'
-import { Alerta, Botao, CabecalhoTela, Campo } from '../componentes/Basicos'
+import { Alerta, Botao, CabecalhoTela, Campo, Progresso } from '../componentes/Basicos'
 import { Capa } from '../componentes/Capa'
 import { IconeLapis, IconeMais, IconeSortear } from '../componentes/Icones'
 import { IndicarLivro } from '../componentes/IndicarLivro'
 import { Painel } from '../componentes/Painel'
 import { SorteioClube } from '../componentes/SorteioClube'
-import { copiarCapaDoClube, explicarErroDoClube, fichaDoClube, linkDoConvite, mesmoLivro, mostrarConvite, quemIndicou, quemParticipa, separar, useAcoesDoClube, useClube, type Clube, type LivroDoClube, type Situacao } from '../dados/clube'
+import { copiarCapaDoClube, descreverPagina, explicarErroDoClube, fichaDoClube, linkDoConvite, mesmoLivro, minhaPagina, mostrarConvite, quemIndicou, quemParticipa, separar, useAcoesDoClube, useClube, type Clube, type LivroDoClube, type Situacao } from '../dados/clube'
 import { useBiblioteca, usePerfil, useSalvarPerfil } from '../dados/consultas'
 import { montarOperacao } from '../dados/ficha'
 import { formatarData, paraISO } from '../lib/datas'
@@ -88,7 +88,7 @@ function SemClube() {
   return (
     <>
       <h2 className="text-3xl lg:text-4xl">Uma estante para ler em companhia</h2>
-      <p className="mt-2.5 mb-7 max-w-[60ch] text-lg text-suave">Cada uma coloca os livros que quer ler, e o sorteio escolhe o próximo. O clube só vê o que está nesta estante: seu diário continua só seu.</p>
+      <p className="mt-2.5 mb-7 max-w-[60ch] text-lg text-suave">Cada uma coloca os livros que quer ler, e o sorteio escolhe o próximo. O clube vê esta estante e a página em que você está no livro sorteado. O resto do seu diário continua só seu.</p>
       <div className="grid gap-5 lg:grid-cols-2 lg:items-start lg:gap-7">{recebido ? [formEntrar, formCriar] : [formCriar, formEntrar]}</div>
     </>
   )
@@ -169,6 +169,7 @@ function Aberto({ clube }: { clube: Clube }) {
               <Botao tipo="leve" onClick={() => mudar(atual, 'indicado', `“${atual.titulo}” voltou para o sorteio.`)}>Devolver para o sorteio</Botao>
             </div>
           </div>
+          {!sozinha && <OndeCadaUmaEsta clube={clube} titulo={atual.titulo} />}
         </section>
       ) : indicados.length > 0 && (
         <section aria-labelledby="sortear-clube" className="mb-10 grid items-center gap-x-10 gap-y-6 rounded-3xl bg-faixa p-6 sm:grid-cols-[minmax(0,1fr)_auto] sm:p-8">
@@ -226,6 +227,46 @@ function Aberto({ clube }: { clube: Clube }) {
         )}
       </Painel>
     </>
+  )
+}
+
+/** Você primeiro, depois as outras na ordem em que entraram: não é uma corrida. */
+function OndeCadaUmaEsta({ clube, titulo }: { clube: Clube; titulo: string }) {
+  const { id: eu } = useUsuaria()
+  const { itens } = useBiblioteca()
+  const membros = [...clube.membros].sort((a, b) => Number(b.user_id === eu) - Number(a.user_id === eu))
+  return (
+    <div className="mt-7 border-t border-apoio/60 pt-6">
+      <h4 className="font-serif text-2xl text-titulo">Onde cada uma está</h4>
+      <ul className="mt-4 grid gap-5 sm:grid-cols-2 sm:gap-x-10">
+        {membros.map((m) => {
+          const minha = m.user_id === eu
+          const nome = minha ? 'Você' : m.nome || 'Uma amiga'
+          const { texto, pct } = !minha && !m.mostra_pagina ? { texto: 'Prefere não mostrar', pct: null }
+            : descreverPagina(minha ? minhaPagina(itens, titulo, eu) : (clube.paginas.find((p) => p.user_id === m.user_id) ?? null))
+          return (
+            <li key={m.user_id} className="min-w-0">
+              <p className="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-4"><span className="min-w-0 font-semibold break-words text-titulo">{nome}</span><span className="text-suave tabular-nums">{texto}</span></p>
+              {pct !== null && <Progresso valor={pct} rotulo={`${nome}: ${texto}`} trilho="bg-fundo" />}
+            </li>
+          )
+        })}
+      </ul>
+      <MostrarPagina clube={clube} className="mt-3" />
+    </div>
+  )
+}
+
+function MostrarPagina({ clube, className = '' }: { clube: Clube; className?: string }) {
+  const { id: eu } = useUsuaria()
+  const avisar = useAviso()
+  const { mostrar, ocupado } = useAcoesDoClube()
+  const mostra = clube.membros.find((m) => m.user_id === eu)?.mostra_pagina ?? true
+  return (
+    <div className={`flex flex-wrap items-center gap-x-3 ${className}`}>
+      <p className="text-suave">{mostra ? 'Do seu diário, o clube vê só a página do livro sorteado.' : 'Só você vê a sua página.'}</p>
+      <Botao tipo="leve" className="-ml-2" ocupado={ocupado} onClick={() => void mostrar(!mostra).catch((e) => avisar(explicar(e)))}>{mostra ? 'Parar de mostrar' : 'Mostrar para o clube'}</Botao>
+    </div>
   )
 }
 
@@ -318,7 +359,7 @@ function Convite({ clube }: { clube: Clube }) {
   }
   return (
     <div className="grid gap-5">
-      <p>Mande o convite para sua amiga. Quem entra vê e coloca livros nesta estante, e não vê nada do seu diário.</p>
+      <p>Mande o convite para sua amiga. Quem entra coloca livros nesta estante e vê em que página você está no livro do clube. O resto do seu diário ela não vê.</p>
       <div className="rounded-2xl bg-faixa px-5 py-6 text-center"><p className="text-sm text-suave">Código do clube</p><p className="mt-1 font-serif text-3xl tracking-wide text-titulo select-all">{codigo}</p></div>
       <div className="grid gap-2">
         {podeEnviar && <Botao onClick={enviar}>Enviar convite</Botao>}
@@ -355,6 +396,7 @@ function Ajustar({ clube, aoFechar, convidar }: { clube: Clube; aoFechar(): void
       </form>
       {erro && <Alerta>{erro}</Alerta>}
       <div className="grid gap-4 border-t border-linha pt-5">
+        <MostrarPagina clube={clube} />
         <Botao tipo="contorno" onClick={convidar}>Convidar para o clube</Botao>
         {saindo ? (
           <div className="grid gap-3">

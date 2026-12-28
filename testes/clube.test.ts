@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { explicarErroDoClube, fichaDoClube, linkDoConvite, mesmoLivro, montarIndicacao, mostrarConvite, quemIndicou, quemParticipa, separar, type LivroDoClube } from '../src/dados/clube'
-import { VAZIA } from '../src/dados/biblioteca'
+import { descreverPagina, explicarErroDoClube, fichaDoClube, linkDoConvite, mesmoLivro, minhaPagina, montarIndicacao, mostrarConvite, quemIndicou, quemParticipa, separar, type LivroDoClube, type Pagina } from '../src/dados/clube'
+import { aplicar, montarItens, VAZIA } from '../src/dados/biblioteca'
 import { fichaVazia, montarOperacao } from '../src/dados/ficha'
 
 const EU = 'eu'
@@ -55,4 +55,25 @@ it('convite legível e erros explicados', () => {
   expect(explicarErroDoClube({ code: 'PGRST205', message: '' })).toMatch(/0003_clube/)
   expect(explicarErroDoClube(new TypeError('Failed to fetch'))).toMatch(/internet/)
   expect(explicarErroDoClube({ message: 'toString' })).toBeNull()
+})
+
+describe('a página de cada uma', () => {
+  const p = (m: Partial<Pagina> = {}): Pagina => ({ user_id: EU, terminou: false, medida: 'pagina', posicao: 1142, total: 1320, paginas: 1320, ...m })
+  it('descreve em qualquer medida', () => {
+    const textos = [p(), p({ total: null, paginas: null }), p({ medida: 'porcentagem', posicao: 45, total: 100, paginas: 200 }), p({ medida: 'porcentagem', posicao: 45, total: 100, paginas: null }), p({ medida: 'tempo', posicao: 90, total: 300 }), p({ posicao: 0 }), p({ terminou: true }), null].map((x) => descreverPagina(x))
+    expect(textos).toEqual([
+      { texto: 'Página 1.142 de 1.320 · 86%', pct: 86 }, { texto: 'Página 1.142', pct: null }, { texto: 'Perto da página 90 de 200 · 45%', pct: 45 }, { texto: '45%', pct: 45 },
+      { texto: '1h30 de 5h · 30%', pct: 30 }, { texto: 'Acabou de começar', pct: 0 }, { texto: 'Terminou o livro', pct: 100 }, { texto: 'Ainda não começou', pct: 0 },
+    ])
+  })
+  it('a minha vem do meu diário, e "quero ler" ainda não conta', () => {
+    const montarDiario = (status: 'lendo' | 'quero_ler') => {
+      const r = montarOperacao({ ...fichaDoClube(montar(), null, HOJE), status }, VAZIA, EU, HOJE)
+      if ('erros' in r) throw new Error('não montou')
+      return montarItens(aplicar(VAZIA, r.op))
+    }
+    expect(minhaPagina(montarDiario('lendo'), 'DOM casmurro', EU)).toMatchObject({ terminou: false, posicao: 0, total: 256 })
+    expect(minhaPagina(montarDiario('quero_ler'), 'Dom Casmurro', EU)).toBeNull()
+    expect(minhaPagina(montarDiario('lendo'), 'Outro', EU)).toBeNull()
+  })
 })

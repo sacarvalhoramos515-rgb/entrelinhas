@@ -3,30 +3,35 @@ import { simplificar } from '../../api/_livros.js'
 import { dataUrlParaBlob, guardarCapa, obterCapa, prepararCapa } from '../lib/capas'
 import { paraISO } from '../lib/datas'
 import { ehFalhaDeRede } from '../lib/erros'
-import { lerInteiro } from '../lib/numeros'
+import { formatarNumero, lerInteiro } from '../lib/numeros'
+import { formatarTempo, porcentagem, posicaoAtual, totalEm } from '../lib/progresso'
 import { useUsuaria } from '../lib/sessao'
 import { DEMO, supabase } from '../lib/supabase'
-import type { Livro } from './biblioteca'
+import type { Item, Livro, Medida } from './biblioteca'
 import { acharVolume, fichaVazia, type Ficha } from './ficha'
 
 export type Situacao = 'indicado' | 'lendo' | 'lido'
 export type LivroDoClube = Pick<Livro, 'id' | 'titulo' | 'autores' | 'capa_caminho' | 'total_paginas' | 'genero' | 'editora' | 'idioma' | 'isbn' | 'sinopse' | 'origem' | 'origem_id' | 'criado_em'> & {
   tipo: 'livro' | 'hq' | 'manga'; clube_id: string; user_id: string | null; situacao: Situacao; sorteado_em: string | null; lido_em: string | null
 }
-export type Clube = { id: string; nome: string; convite: string; membros: { user_id: string; nome: string }[]; livros: LivroDoClube[] }
+export type Clube = { id: string; nome: string; convite: string; membros: { user_id: string; nome: string; mostra_pagina: boolean }[]; livros: LivroDoClube[]; paginas: Pagina[] }
+/** O ponto de uma pessoa no livro que o clube está lendo. */
+export type Pagina = { user_id: string; terminou: boolean; medida: Medida; posicao: number; total: number | null; paginas: number | null }
 
 const COLUNAS = 'id, clube_id, user_id, situacao, sorteado_em, lido_em, titulo, autores, tipo, capa_caminho, total_paginas, genero, editora, idioma, isbn, sinopse, origem, origem_id, criado_em'
-const chave = (u: string) => ['clube', u]
+// O número muda quando muda o formato do que fica guardado no aparelho.
+const chave = (u: string) => ['clube', u, 2]
 
 async function lerClube(): Promise<Clube | null> {
-  const [clube, membros, livros] = await Promise.all([
+  const [clube, membros, livros, paginas] = await Promise.all([
     supabase.from('clubes').select('id, nome, convite').maybeSingle(),
-    supabase.from('clube_membros').select('user_id, nome').order('entrou_em'),
+    supabase.from('clube_membros').select('user_id, nome, mostra_pagina').order('entrou_em'),
     supabase.from('clube_livros').select(COLUNAS).order('criado_em'),
+    supabase.rpc('paginas_do_clube'),
   ])
-  const erro = clube.error ?? membros.error ?? livros.error
+  const erro = clube.error ?? membros.error ?? livros.error ?? paginas.error
   if (erro) throw erro
-  return clube.data && { ...clube.data, membros: membros.data ?? [], livros: (livros.data ?? []) as LivroDoClube[] }
+  return clube.data && { ...clube.data, membros: membros.data ?? [], livros: (livros.data ?? []) as LivroDoClube[], paginas: (paginas.data ?? []) as Pagina[] }
 }
 
 /** Com `aoVivo`, confere de tempos em tempos: a amiga vê o sorteio sem recarregar. */
@@ -48,6 +53,7 @@ const ACOES = {
   sortear: async () => conferir(await supabase.rpc('sortear_no_clube', { p_dia: hoje() })) as string,
   mover: async (id: string, situacao: Situacao) => void conferir(await supabase.rpc('mover_no_clube', { p_livro: id, p_situacao: situacao, p_dia: hoje() })),
   renomear: async (id: string, nome: string) => void conferir(await supabase.from('clubes').update({ nome }).eq('id', id)),
+  mostrar: async (usuaria: string, mostra: boolean) => void conferir(await supabase.from('clube_membros').update({ mostra_pagina: mostra }).eq('user_id', usuaria)),
   sair: async (usuaria: string, clube: Clube) => {
     conferir(await supabase.from('clube_membros').delete().eq('user_id', usuaria))
     const capas = clube.livros.filter((l) => l.user_id === usuaria && l.situacao === 'indicado').flatMap((l) => l.capa_caminho ?? [])
@@ -74,13 +80,16 @@ export function useAcoesDoClube() {
   const m = useMutation({
     networkMode: 'always', retry: false,
     mutationFn: (fazer: () => Promise<unknown>) => fazer(),
-    onSettled: () => cliente.invalidateQueries({ queryKey: chave(id) }),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: chave(id) }),
+    // Sem esperar: com a internet falhando, a estante demora a responder e seguraria a mensagem de erro.
+    onError: () => void cliente.invalidateQueries({ queryKey: chave(id) }),
   })
   const pedir = <A extends unknown[], R>(f: (...a: A) => Promise<R>) => (...a: A) => m.mutateAsync(() => f(...a)) as Promise<R>
   return {
     ocupado: m.isPending,
     criar: pedir(ACOES.criar), entrar: pedir(ACOES.entrar), mover: pedir(ACOES.mover), renomear: pedir(ACOES.renomear), tirar: pedir(ACOES.tirar), indicar: pedir(ACOES.indicar),
     sair: pedir((c: Clube) => ACOES.sair(id, c)),
+    mostrar: pedir((mostra: boolean) => ACOES.mostrar(id, mostra)),
     // Sem atualizar a estante na hora: o resultado só aparece quando as capas param de girar.
     sortear: ACOES.sortear,
     atualizar: () => cliente.invalidateQueries({ queryKey: chave(id) }),
@@ -97,7 +106,7 @@ export function explicarErroDoClube(erro: unknown): string | null {
     livro_sumiu: 'Esse livro não está mais na estante do clube.',
   }
   if (e.message && Object.hasOwn(casos, e.message)) return casos[e.message]
-  if (['PGRST205', 'PGRST202', '42P01'].includes(e.code ?? '')) return 'Falta um passo no Supabase: rodar o arquivo 0003_clube.sql. Está na seção 11 do guia.'
+  if (['PGRST205', 'PGRST202', '42P01', '42703'].includes(e.code ?? '')) return 'Falta um passo no Supabase: rodar os arquivos 0003_clube.sql e 0004_paginas_clube.sql. Está na seção 11 do guia.'
   return ehFalhaDeRede(erro) ? 'O clube precisa de internet para mudar. Confira a conexão e tente de novo.' : null
 }
 
@@ -113,14 +122,15 @@ export const separar = (livros: LivroDoClube[]) => ({
   lidos: livros.filter((l) => l.situacao === 'lido').sort((a, b) => (b.lido_em ?? '').localeCompare(a.lido_em ?? '')),
 })
 
+type Nomes = Pick<Clube['membros'][number], 'user_id' | 'nome'>[]
 /** Quem indicou, do ponto de vista de quem olha. Quem saiu do clube não aparece. */
-export function quemIndicou(l: Pick<LivroDoClube, 'user_id'>, membros: Clube['membros'], eu: string): string | null {
+export function quemIndicou(l: Pick<LivroDoClube, 'user_id'>, membros: Nomes, eu: string): string | null {
   if (l.user_id === eu) return 'você'
   const m = membros.find((x) => x.user_id === l.user_id)
   return m ? m.nome || 'uma amiga' : null
 }
 
-export function quemParticipa(membros: Clube['membros'], eu: string): string {
+export function quemParticipa(membros: Nomes, eu: string): string {
   const outras = membros.filter((m) => m.user_id !== eu)
   const semNome = outras.filter((m) => !m.nome).length
   const nomes = [...outras.flatMap((m) => m.nome || []), ...(semNome ? [semNome === 1 ? 'uma amiga' : `${semNome} amigas`] : [])]
@@ -128,6 +138,25 @@ export function quemParticipa(membros: Clube['membros'], eu: string): string {
 }
 
 export const mesmoLivro = <T extends { titulo: string }>(lista: T[], titulo: string) => (simplificar(titulo) ? lista.find((l) => simplificar(l.titulo) === simplificar(titulo)) : undefined)
+
+/** O meu ponto sai do diário deste aparelho, para aparecer certo mesmo antes de o servidor saber. Mesma escolha de `paginas_do_clube`. */
+export function minhaPagina(itens: Item[], titulo: string, eu: string): Pagina | null {
+  const meus = itens.filter((i) => i.atual.status !== 'quero_ler' && mesmoLivro([i.livro], titulo)).sort((a, b) => a.livro.criado_em.localeCompare(b.livro.criado_em))
+  const i = meus.find((x) => x.atual.status === 'lendo') ?? meus[0]
+  return i ? { user_id: eu, terminou: i.atual.status === 'concluido', medida: i.atual.medida, posicao: posicaoAtual(i.atual, i.registros), total: totalEm(i.livro, i.atual.medida), paginas: i.livro.total_paginas } : null
+}
+
+/** Texto e tamanho da barra. Edições têm tamanhos diferentes, por isso a porcentagem vai junto. */
+export function descreverPagina(p: Pagina | null): { texto: string; pct: number | null } {
+  if (!p) return { texto: 'Ainda não começou', pct: 0 }
+  if (p.terminou) return { texto: 'Terminou o livro', pct: 100 }
+  const pct = porcentagem(p.posicao, p.total)
+  if (p.posicao <= 0) return { texto: 'Acabou de começar', pct: 0 }
+  const partes = p.medida === 'pagina' ? [`Página ${formatarNumero(p.posicao)}${p.total ? ` de ${formatarNumero(p.total)}` : ''}`]
+    : p.medida === 'tempo' ? [p.total ? `${formatarTempo(p.posicao)} de ${formatarTempo(p.total)}` : `${formatarTempo(p.posicao)} ouvidos`]
+    : p.paginas ? [`Perto da página ${formatarNumero(Math.max(1, Math.round((p.posicao / 100) * p.paginas)))} de ${formatarNumero(p.paginas)}`] : []
+  return { texto: [...partes, ...(pct === null ? [] : [`${pct}%`])].join(' · '), pct }
+}
 
 const cortar = (t: string, n: number) => t.trim().slice(0, n) || null
 export function montarIndicacao(f: Ficha, clube: string, usuaria: string, id: string, agora = new Date()): { livro: LivroDoClube } | { erros: { titulo?: string; paginas?: string } } {

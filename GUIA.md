@@ -17,7 +17,7 @@ São três contas gratuitas, nesta ordem: GitHub (guarda o código), Supabase (g
 1. No menu lateral, abra **SQL Editor** e crie uma consulta nova.
 2. Copie todo o conteúdo de `supabase/migrations/0001_base.sql`, cole e clique em **Run**.
 3. Deve aparecer *Success*. Rode uma vez só: na segunda, ele avisa que já existe, e nada é alterado.
-4. Faça o mesmo com `supabase/migrations/0002_widget.sql` (widget do iPhone) e, depois, com `supabase/migrations/0003_clube.sql` (clube do livro).
+4. Faça o mesmo com `supabase/migrations/0002_widget.sql` (widget do iPhone) e, depois, com `supabase/migrations/0003_clube.sql` e `supabase/migrations/0004_paginas_clube.sql` (clube do livro), nesta ordem.
 
 **Criar o seu acesso e fechar a porta**
 1. Abra **Authentication → Users → Add user → Create new user**. Use seu e-mail, uma senha com 8 ou mais caracteres e deixe **Auto Confirm User** marcado.
@@ -59,7 +59,7 @@ Sem este passo a busca já funciona com a Open Library. Com ele, acha bem mais l
 ## 7. Convidar uma amiga
 1. No Supabase, abra **Authentication → Users → Add user → Create new user**, com o e-mail dela, uma senha provisória e **Auto Confirm User** marcado. Funciona mesmo com os cadastros desligados.
 2. Mande o endereço do app e a senha provisória. Ela troca em **Ajustes → Trocar senha**.
-3. No app, uma não vê o diário da outra. Só o clube do livro é dividido, e só com quem entrou nele. Quem administra o projeto no Supabase consegue ver todos.
+3. No app, uma não vê o diário da outra. Só o clube do livro é dividido, e só com quem entrou nele: a estante do clube e a página em que cada uma está no livro sorteado. Quem administra o projeto no Supabase consegue ver todos.
 
 ## 8. Instalar no celular
 Instalado, o app abre pelo ícone e funciona sem internet.
@@ -91,7 +91,7 @@ O iPhone decide quando atualizar, então uma página nova pode demorar um pouco 
 O texto copiado tem um código só seu. Quem tiver esse texto vê o que você está lendo e em que página está. Se ele vazar, toque em **Cancelar este código** e crie outro.
 
 ## 11. Clube do livro
-**No Supabase, uma vez só, por quem administra o projeto:** rode `supabase/migrations/0003_clube.sql` no **SQL Editor**, como nos outros arquivos.
+**No Supabase, uma vez só, por quem administra o projeto:** rode `supabase/migrations/0003_clube.sql` e depois `supabase/migrations/0004_paginas_clube.sql` no **SQL Editor**, como nos outros arquivos.
 
 **No app**
 1. Crie a conta da amiga, se ela ainda não tiver (seção 7).
@@ -99,5 +99,6 @@ O texto copiado tem um código só seu. Quem tiver esse texto vê o que você es
 3. Ela abre o link, entra com a conta dela e toca em **Entrar no clube**.
 4. Cada uma toca em **Colocar um livro** quantas vezes quiser. Quando estiverem prontas, qualquer uma toca em **Sortear**: o livro que sair é o mesmo para as duas.
 5. **Começar a ler** copia o livro para o diário de quem tocou. **Já lemos** guarda o livro nos lidos do clube e libera o próximo sorteio.
+6. **Onde cada uma está** mostra a página de cada uma no livro do clube, conforme cada uma atualiza o próprio diário. Quem não quiser aparecer toca em **Parar de mostrar**.
 
 O clube precisa de internet para mudar. Cada pessoa participa de um clube por vez, e um clube aceita quantas amigas quiser.

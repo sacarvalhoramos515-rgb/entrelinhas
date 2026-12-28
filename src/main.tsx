@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, MemoryRouter } from 'react-router'
 import { App, Protecao } from './App'
 import { ProvedorAvisos } from './componentes/Avisos'
-import { cliente, opcoesPersistencia, retomarEnvios } from './dados/consultas'
+import { cliente, opcoesPersistencia, retomar } from './dados/consultas'
 import { apagarLocais } from './lib/armazenamento'
 import { registrarServico } from './lib/instalar'
 import { ProvedorSessao } from './lib/sessao'
@@ -18,7 +18,7 @@ const Dados = ({ children }: { children: ReactNode }) =>
   DEMO ? (
     <QueryClientProvider client={cliente}>{children}</QueryClientProvider>
   ) : (
-    <PersistQueryClientProvider client={cliente} persistOptions={opcoesPersistencia} onSuccess={retomarEnvios}>
+    <PersistQueryClientProvider client={cliente} persistOptions={opcoesPersistencia} onSuccess={retomar}>
       {children}
     </PersistQueryClientProvider>
   )
