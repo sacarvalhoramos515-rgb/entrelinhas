@@ -10,6 +10,7 @@ import { configurado, NOME_APP } from './lib/supabase'
 import { definirTema } from './lib/tema'
 import { Entrar, NovaSenha } from './paginas/Acesso'
 import { Ajustes } from './paginas/Ajustes'
+import { ClubeDoLivro } from './paginas/Clube'
 import { Comentarios } from './paginas/Comentarios'
 import { Estante } from './paginas/Estante'
 import { Estatisticas } from './paginas/Estatisticas'
@@ -30,6 +31,7 @@ export function App() {
         <Route element={<ProvedorAcoes><Estrutura /></ProvedorAcoes>}>
           <Route index element={<Inicio />} />
           <Route path="estante" element={<Estante />} />
+          <Route path="estante/clube" element={<ClubeDoLivro />} />
           <Route path="livro/:id" element={<PaginaLivro />} />
           <Route path="comentarios" element={<Comentarios />} />
           <Route path="estatisticas" element={<Estatisticas />} />

@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { simplificar } from '../../api/_livros.js'
 import { completar, useBuscaLivros, type Achado } from '../dados/busca'
@@ -65,7 +65,8 @@ export function AdicionarLivro({ aberto, aoFechar }: { aberto: boolean; aoFechar
   )
 }
 
-function Busca({ termo, mudar, escolher }: { termo: string; mudar(t: string): void; escolher(f: Ficha): void }) {
+/** `children` aparece enquanto nada foi digitado. */
+export function Busca({ termo, mudar, escolher, children }: { termo: string; mudar(t: string): void; escolher(f: Ficha): void; children?: ReactNode }) {
   const online = useOnline()
   const [pronto, setPronto] = useState(termo)
   useEffect(() => {
@@ -121,6 +122,7 @@ function Busca({ termo, mudar, escolher }: { termo: string; mudar(t: string): vo
           <p className="text-suave">Comece a digitar. A capa, o autor e as páginas vêm junto.</p>
         )}
       </div>
+      {!termo.trim() && children}
       <Botao tipo="contorno" onClick={aMao} disabled={!!abrindo}>Cadastrar à mão</Botao>
     </div>
   )

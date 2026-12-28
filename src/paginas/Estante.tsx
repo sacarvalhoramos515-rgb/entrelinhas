@@ -12,11 +12,12 @@ import { useBiblioteca } from '../dados/consultas'
 import { formatarData } from '../lib/datas'
 import { explicarErro } from '../lib/erros'
 import { montarSagas } from '../lib/jornada'
+import { DEMO } from '../lib/supabase'
 import { porcentagem, posicaoAtual, totalEm } from '../lib/progresso'
 
 const ORDENS = { recentes: 'Recentes', titulo: 'Título', autor: 'Autor', saga: 'Saga e volume', nota: 'Minha nota', progresso: 'Progresso' } as const
 type Ordem = keyof typeof ORDENS
-const GRADE = 'grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
+export const GRADE = 'grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6'
 
 const mexido = (i: Item) => i.registros.reduce((m, r) => (r.criado_em > m ? r.criado_em : m), i.atual.criado_em)
 const avanco = (i: Item) => (i.atual.status === 'concluido' ? 100 : (porcentagem(posicaoAtual(i.atual, i.registros), totalEm(i.livro, i.atual.medida)) ?? 0))
@@ -28,6 +29,24 @@ const COMPARAR: Record<Ordem, (a: Item, b: Item) => number> = {
   saga: (a, b) => texto(a.saga?.nome ?? '\uffff', b.saga?.nome ?? '\uffff') || (a.livro.volume ?? 0) - (b.livro.volume ?? 0) || texto(a.livro.titulo, b.livro.titulo),
   nota: (a, b) => (b.atual.nota ?? 0) - (a.atual.nota ?? 0),
   progresso: (a, b) => avanco(b) - avanco(a),
+}
+
+/** Livros, sagas e a estante do clube. Os filtros continuam ao trocar entre livros e sagas. */
+export function Abas({ aberta, sagas }: { aberta: 'livros' | 'sagas' | 'clube'; sagas: boolean }) {
+  const [params] = useSearchParams()
+  const filtros = new URLSearchParams(aberta === 'clube' ? '' : params)
+  filtros.delete('ver')
+  const comSagas = new URLSearchParams(filtros)
+  comSagas.set('ver', 'sagas')
+  const abas = [['livros', 'Livros', `/estante?${filtros}`], ...(sagas ? [['sagas', 'Sagas', `/estante?${comSagas}`]] : []), ...(DEMO ? [] : [['clube', 'Clube', '/estante/clube']])]
+  if (abas.length < 2) return null
+  return (
+    <nav aria-label="Ver na estante" className="mb-9 flex gap-7 border-b border-linha">
+      {abas.map(([v, nome, para]) => (
+        <Link key={v} to={para} replace={v !== 'clube' && aberta !== 'clube'} aria-current={aberta === v ? 'page' : undefined} className={`relative flex min-h-12 items-center pr-5 font-serif text-xl ${aberta === v ? 'text-titulo' : 'text-suave'}`}>{nome}{aberta === v && <span className="fita surgir absolute top-full right-0 -mt-px h-6 w-3" />}</Link>
+      ))}
+    </nav>
+  )
 }
 
 export function Estante() {
@@ -58,13 +77,7 @@ export function Estante() {
         <CabecalhoTela titulo="Estante" />
         {itens.some((i) => i.atual.status === 'quero_ler') && <Botao tipo="contorno" className="mb-6 px-5" onClick={sortear}><IconeSortear className="size-5" /> O que ler agora?</Botao>}
       </div>
-      {sagas.length > 0 && (
-        <div role="group" aria-label="Ver por" className="mb-6 flex gap-7 border-b border-linha">
-          {([['livros', 'Livros'], ['sagas', 'Sagas']] as const).map(([v, nome]) => (
-            <button key={v} type="button" aria-pressed={verSagas === (v === 'sagas')} onClick={() => por('ver', v, 'livros')} className={`relative min-h-12 pr-5 font-serif text-xl ${verSagas === (v === 'sagas') ? 'text-titulo' : 'text-suave'}`}>{nome}{verSagas === (v === 'sagas') && <span className="fita surgir absolute top-full right-0 -mt-px h-6 w-3" />}</button>
-          ))}
-        </div>
-      )}
+      <Abas aberta={verSagas ? 'sagas' : 'livros'} sagas={sagas.length > 0} />
       {verSagas ? <div className={`grid grid-cols-1 gap-5 lg:gap-7 ${sagas.length > 1 ? 'xl:grid-cols-2' : ''}`}>{sagas.map((c) => <CartaoSaga key={c.saga.id} colecao={c} />)}</div> : <>
       <div className="mb-8 grid gap-4 lg:mb-10">
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-[minmax(0,1fr)_12rem_13rem]">
@@ -117,6 +130,7 @@ function Vazia() {
   return (
     <>
       <CabecalhoTela titulo="Estante">Tem lugar para livro, e-book, HQ, mangá e audiobook. Guarde aqui o que já leu e o que ainda quer ler.</CabecalhoTela>
+      <Abas aberta="livros" sagas={false} />
       <div className="grid gap-9 lg:gap-12">
         {[0, 1, 2].map((fileira) => (
           <div key={fileira} style={{ opacity: 1 - fileira * 0.3 }}>
