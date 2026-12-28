@@ -41,8 +41,8 @@ export function IndicarLivro({ clube, aberto, aoFechar }: { clube: Clube; aberto
     try {
       const capa = await capaDaFicha(f)
       await indicar(capa ? r.livro : { ...r.livro, capa_caminho: null }, capa)
-      limpar()
       aoFechar()
+      setTimeout(limpar, 400) // depois que o painel desce, para ele não piscar de volta para a busca
       avisar(`“${r.livro.titulo}” entrou no sorteio.`)
     } catch (e) {
       setErro(explicarErroDoClube(e) ?? explicarErro(e))
@@ -51,7 +51,8 @@ export function IndicarLivro({ clube, aberto, aoFechar }: { clube: Clube; aberto
     }
   }
 
-  const repetido = f && mesmoLivro(clube.livros, f.titulo)
+  // O que acabou de entrar é este mesmo, não um repetido.
+  const repetido = f && mesmoLivro(clube.livros.filter((l) => l.id !== valor.id), f.titulo)
   const quem = repetido && quemIndicou(repetido, clube.membros, eu)
   const queroLer = itens.filter((i) => i.atual.status === 'quero_ler' && !mesmoLivro(clube.livros, i.livro.titulo))
   return (
